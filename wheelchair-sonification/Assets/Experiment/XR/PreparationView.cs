@@ -52,20 +52,21 @@ namespace WheelchairSonification.XR
             );
             XrUi.Fill(panel, XrUi.Paper);
             title = XrUi.Text(panel, "Heading", "準備とチェック", 40, 12, 920, 95, 56);
-            instruction = XrUi.Text(panel, "Instruction", "", 40, 208, 920, 142, 48);
+            instruction = XrUi.Text(panel, "Instruction", "", 40, 252, 920, 98, 48);
             detail = XrUi.Text(panel, "Detail", "", 40, 350, 920, 60, 36);
             connection = XrUi.Text(panel, "Connection", "", 40, 638, 700, 54, 34);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
                 int slot = i;
-                float width = i == 0 ? 320 : 184;
+                int column = i % 3;
+                float width = column == 0 ? 320 : 280;
                 var b = Button(
                     panel,
                     "Preparation entry " + i,
-                    i == 0 ? 40 : 376 + (i - 1) * 200,
-                    108,
+                    column == 0 ? 40 : column == 1 ? 376 : 672,
+                    i < 3 ? 112 : 182,
                     width,
-                    96
+                    62
                 );
                 b.GetComponentInChildren<TMP_Text>().fontSize = 36;
                 b.GetComponentInChildren<TMP_Text>().rectTransform.anchoredPosition = new Vector2(
@@ -74,7 +75,7 @@ namespace WheelchairSonification.XR
                 );
                 b.GetComponentInChildren<TMP_Text>().rectTransform.sizeDelta = new Vector2(
                     width - 20,
-                    96
+                    62
                 );
                 b.onClick.AddListener(() => Send(host.Preparation.View.entries[slot].id));
                 entries.Add(b);
@@ -293,7 +294,7 @@ namespace WheelchairSonification.XR
                 title.text = state.title;
                 instruction.text = state.instruction;
                 bool grid = state.actions.Length > 2;
-                instruction.rectTransform.sizeDelta = new Vector2(920, grid ? 76 : 142);
+                instruction.rectTransform.sizeDelta = new Vector2(920, grid ? 76 : 98);
                 detail.gameObject.SetActive(!grid);
                 detail.text =
                     !string.IsNullOrEmpty(state.problem) && state.stage != "Paused" ? state.problem

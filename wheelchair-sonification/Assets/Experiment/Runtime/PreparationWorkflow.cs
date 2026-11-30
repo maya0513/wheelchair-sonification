@@ -65,6 +65,8 @@ namespace WheelchairSonification.Runtime
         public double leftRps,
             rightRps;
         public bool speedValid;
+        public bool courseReady;
+        public string courseSummary;
         public PreparationSettings settings;
     }
 
@@ -135,6 +137,16 @@ namespace WheelchairSonification.Runtime
         bool presentationReady,
             displayReady = true;
         string displayAlignmentReason = "";
+        readonly List<Vector3> courseWindow = new List<Vector3>();
+        readonly Vector2[] courseTracking = new Vector2[3];
+        CourseSetupRecord previousCourse,
+            courseRecord;
+        CourseMarkerPoint[] courseDefinition;
+        string courseDefinitionSource = "",
+            courseSummary = "";
+        bool courseArmed,
+            courseReady;
+        Vector3? courseEntryPosition;
         string[] proposed = new string[5];
         double now,
             entered,
@@ -163,6 +175,7 @@ namespace WheelchairSonification.Runtime
             this.sourceKind = sourceKind;
             this.present = present;
             this.stop = stop;
+            previousCourse = CourseSetupRecord.LoadLatest(root());
         }
 
         static bool IsMotion(string stage) =>
@@ -208,6 +221,11 @@ namespace WheelchairSonification.Runtime
             if (action == "motion" || action == "feedback" || action == "free")
             {
                 OpenMenu(action);
+                return;
+            }
+            if (action == "course")
+            {
+                Start("course");
                 return;
             }
             if (action.StartsWith("check.", StringComparison.Ordinal))
@@ -369,6 +387,9 @@ namespace WheelchairSonification.Runtime
                 case "VerifyRightReady":
                     PrepareMove("VerifyRight");
                     break;
+                case "CourseReady":
+                    Enter("CourseMark1");
+                    break;
                 case "VisualReady":
                     string visualReason = StartReason("visual");
                     if (visualReason != "")
@@ -485,6 +506,7 @@ namespace WheelchairSonification.Runtime
                     "right",
                     "visual",
                     "audio",
+                    "course",
                 }.Contains(requestedScope)
             )
                 throw new ArgumentException("再確認する項目を選んでください。");
@@ -493,10 +515,18 @@ namespace WheelchairSonification.Runtime
             string reason = StartReason(requestedScope);
             if (reason != "")
                 throw new InvalidOperationException(reason);
+            if (requestedScope == "course")
+            {
+                courseDefinition = CourseDefinition.Load(root(), out courseDefinitionSource);
+                courseWindow.Clear();
+                courseArmed = false;
+                courseEntryPosition = null;
+            }
             scope = requestedScope;
             Mode =
                 scope == "registration" || scope == "wrists" ? "registration"
                 : scope == "visual" || scope == "audio" ? "feedback"
+                : scope == "course" ? "course"
                 : "motion";
             id = Guid.NewGuid().ToString("N");
             sourceAtStart = sourceKind();
@@ -568,6 +598,7 @@ namespace WheelchairSonification.Runtime
                     : scope == "audio" ? "AudioReady"
                     : scope == "wrists" ? "WristsChoice"
                     : scope == "still" || scope == "motion" ? "VerifyReady"
+                    : scope == "course" ? "CourseReady"
                     : scope == "forward" ? "VerifyForwardReady"
                     : scope == "backward" ? "VerifyBackwardReady"
                     : scope == "left" ? "VerifyLeftReady"
@@ -760,6 +791,11 @@ namespace WheelchairSonification.Runtime
                         Interrupt("静止を確認できません。止まってPCで追跡を確認してください。");
                     return;
                 }
+                if (Stage == "CourseMark1" || Stage == "CourseMark2" || Stage == "CourseMark3")
+                {
+                    TickCourseMark(stable);
+                    return;
+                }
                 if (Stage == "Visual" || Stage == "Audio")
                 {
                     engine ??= new SpeedFeedbackEngine(feedback);
@@ -849,6 +885,115 @@ namespace WheelchairSonification.Runtime
             {
                 StorageFailure(e);
             }
+        }
+
+        void TickCourseMark(bool stable)
+        {
+            int index = Stage == "CourseMark1" ? 0 : Stage == "CourseMark2" ? 1 : 2;
+            var pose = frame.Find(wizard.Calibration.roles[4].key);
+            if (pose?.valid == true)
+            {
+                if (courseEntryPosition == null)
+                    courseEntryPosition = pose.position;
+                if (
+                    !courseArmed
+                    && Vector3.Distance(pose.position, courseEntryPosition.Value) >= .3f
+                )
+                    courseArmed = true;
+            }
+            if (!stable || pose?.valid != true)
+            {
+                courseWindow.Clear();
+                return;
+            }
+            courseWindow.Add(pose.position);
+            if (!courseArmed || !StillLongEnough() || courseWindow.Count < 10)
+                return;
+            Vector2 mean = Vector2.zero;
+            foreach (var p in courseWindow)
+                mean += new Vector2(p.x, p.z);
+            mean /= courseWindow.Count;
+            courseTracking[index] = mean;
+            courseWindow.Clear();
+            courseArmed = false;
+            courseEntryPosition = null;
+            log?.Action(now, "courseMarker", CourseDefinition.MarkerIds[index]);
+            if (index < 2)
+                Enter("CourseMark" + (index + 2));
+            else
+                CompleteCourse();
+        }
+
+        void CompleteCourse()
+        {
+            var field = courseDefinition
+                .Select(m => new Vector2((float)m.fieldX, (float)m.fieldZ))
+                .ToArray();
+            CourseGeometry.Fit(
+                field,
+                courseTracking,
+                out double cos,
+                out double sin,
+                out double tx,
+                out double tz,
+                out double[] residuals
+            );
+            var record = new CourseSetupRecord
+            {
+                createdUtc = DateTime.UtcNow.ToString("O"),
+                trackerKey = wizard.Calibration.roles[4].key,
+                definitionSource = courseDefinitionSource,
+                cos = cos,
+                sin = sin,
+                tx = tx,
+                tz = tz,
+                residualsM = residuals,
+                markers = courseDefinition
+                    .Select(
+                        (m, i) =>
+                            new CourseMarkerPoint
+                            {
+                                id = m.id,
+                                fieldX = m.fieldX,
+                                fieldZ = m.fieldZ,
+                                trackingX = courseTracking[i].x,
+                                trackingZ = courseTracking[i].y,
+                            }
+                    )
+                    .ToArray(),
+            };
+            if (previousCourse != null)
+                record.previousDriftRmsM = CourseGeometry.DriftRms(
+                    previousCourse,
+                    courseTracking,
+                    field
+                );
+            var json = JsonUtility.ToJson(record, true);
+            File.WriteAllText(Path.Combine(directory, CourseSetupRecord.FileName), json);
+            File.WriteAllText(Path.Combine(root(), CourseSetupRecord.LatestFileName), json);
+            courseRecord = record;
+            previousCourse = record;
+            courseReady = true;
+            courseSummary = CourseSummaryText(record);
+            Finish(true, "");
+        }
+
+        static string CourseSummaryText(CourseSetupRecord record)
+        {
+            string Cm(double meters) => (meters * 100).ToString("0.0") + " cm";
+            var text =
+                "残差 M1 "
+                + Cm(record.residualsM[0])
+                + "・M2 "
+                + Cm(record.residualsM[1])
+                + "・M3 "
+                + Cm(record.residualsM[2])
+                + "（最大 "
+                + Cm(record.residualsM.Max())
+                + "）";
+            if (record.previousDriftRmsM >= 0)
+                text += "\n前回の設定のまま測った場合のずれ " + Cm(record.previousDriftRmsM) + "（RMS）";
+            return text;
         }
 
         bool IsStill(PoseFrame a, PoseFrame b)
@@ -1208,6 +1353,7 @@ namespace WheelchairSonification.Runtime
                     new PreparationAction("motion", "動作確認"),
                     new PreparationAction("feedback", "FB検査"),
                     new PreparationAction("free", "自由走行"),
+                    new PreparationAction("course", "コース設定"),
                 }
                     .Select(AvailableAction)
                     .ToArray(),
@@ -1233,13 +1379,15 @@ namespace WheelchairSonification.Runtime
                 leftRps = speed.leftRps,
                 rightRps = speed.rightRps,
                 speedValid = speed.valid,
+                courseReady = courseReady,
+                courseSummary = courseSummary,
             };
         }
 
         PreparationAction AvailableAction(PreparationAction action)
         {
             string reason = "";
-            if (new[] { "register", "motion", "feedback", "free" }.Contains(action.id))
+            if (new[] { "register", "motion", "feedback", "free", "course" }.Contains(action.id))
             {
                 if (Active)
                     reason = "現在の確認を終了してください。";
@@ -1247,6 +1395,8 @@ namespace WheelchairSonification.Runtime
                     reason = StartReason("registration");
                 else if (action.id == "motion" || action.id == "free")
                     reason = StartReason("motion");
+                else if (action.id == "course")
+                    reason = StartReason("course");
             }
             else if (action.id.StartsWith("check.", StringComparison.Ordinal))
                 reason = StartReason(action.id.Substring(6));
@@ -1265,6 +1415,8 @@ namespace WheelchairSonification.Runtime
         {
             PreparationAction A(string action, string label) =>
                 new PreparationAction(action, label);
+            PreparationAction Align() =>
+                A("alignDisplay", displayReady ? "表示を合わせ直す" : "表示を合わせる");
             var next = new[] { A("next", "準備できた・始める") };
             switch (Stage)
             {
@@ -1272,8 +1424,15 @@ namespace WheelchairSonification.Runtime
                     return (
                         "準備とチェック",
                         "上から、行うことを選びます",
-                        "登録・動作・出力を個別に確認できます。",
-                        new[] { A("wait", "実験を待つ") }
+                        "登録・動作・出力を個別に確認できます。"
+                            + (
+                                courseReady
+                                    ? "コース設定は完了しています。"
+                                    : previousCourse != null
+                                        ? "コース設定はこの起動ではまだです。前回の記録は残っています。"
+                                        : "コース設定はまだ行われていません。"
+                            ),
+                        new[] { Align(), A("wait", "実験を待つ") }
                     );
                 case "MotionMenu":
                     return (
@@ -1297,7 +1456,7 @@ namespace WheelchairSonification.Runtime
                         "視覚の見本には、表示位置合わせが必要です。",
                         new[]
                         {
-                            A("alignDisplay", displayReady ? "表示を合わせ直す" : "表示を合わせる"),
+                            Align(),
                             A("check.visual", "視覚の見本"),
                             A("check.audio", "聴覚の見本"),
                         }
@@ -1309,10 +1468,36 @@ namespace WheelchairSonification.Runtime
                         "視覚で走るには、表示位置合わせが必要です。",
                         new[]
                         {
-                            A("alignDisplay", displayReady ? "表示を合わせ直す" : "表示を合わせる"),
+                            Align(),
                             A("freeVisual", "視覚で走る"),
                             A("freeAuditory", "聴覚で走る"),
                         }
+                    );
+                case "CourseReady":
+                    return (
+                        "コース設定",
+                        "車体トラッカーを外して、スタート地点へ持って行きます",
+                        "登録・校正は変更されません。マーカーでは、トラッカー底面の中心をマーカーの中心に合わせ、平らに置きます。",
+                        next
+                    );
+                case "CourseMark1":
+                case "CourseMark2":
+                case "CourseMark3":
+                    int markIndex = Stage == "CourseMark1" ? 0 : Stage == "CourseMark2" ? 1 : 2;
+                    var chassisPose = frame?.Find(wizard.Calibration.roles[4].key);
+                    string markDetail =
+                        chassisPose?.valid != true
+                            ? "車体トラッカーが見えていません。手に持っているか確認してください。"
+                            : !courseArmed
+                                ? "トラッカーを持ち上げて、マーカーへ移動してください。"
+                                : courseWindow.Count > 0
+                                    ? "静止を検出しています。そのまま止めてください。"
+                                    : "マーカーに置いたら、そのまま止めてください。静止すると自動で記録します。";
+                    return (
+                        "コース設定 " + (markIndex + 1) + "／3",
+                        CourseDefinition.MarkerNames[markIndex] + "のマーカーに置いてください",
+                        markDetail,
+                        Array.Empty<PreparationAction>()
                     );
                 case "Free":
                     return ("自由走行・保存なし", "", "", Array.Empty<PreparationAction>());
@@ -1322,6 +1507,13 @@ namespace WheelchairSonification.Runtime
                         "安全に止まってください",
                         Problem,
                         Array.Empty<PreparationAction>()
+                    );
+                case "Result" when Mode == "course":
+                    return (
+                        "コース設定の結果",
+                        courseSummary,
+                        "記録はこの来訪のデータに保存されました。アプリを再起動すると、設定し直しが必要です。",
+                        new[] { A("home", "準備画面へ"), A("wait", "実験待機へ") }
                     );
                 case "Result" when IsFreeSession:
                     return (
@@ -1470,7 +1662,9 @@ namespace WheelchairSonification.Runtime
                             ? "左右の棒の見本を表示します"
                             : "左・右・左右差の音の見本を流します",
                         "停止したまま確認してください。",
-                        next
+                        Stage == "VisualReady"
+                            ? new[] { Align(), A("next", "準備できた・始める") }
+                            : next
                     );
                 case "Visual":
                 case "Audio":
@@ -1556,12 +1750,14 @@ namespace WheelchairSonification.Runtime
                 _ => { },
                 () => { }
             );
-            workflow.Stage = stage == "FreeResult" ? "Result" : stage;
+            workflow.Stage =
+                stage == "FreeResult" || stage == "CourseResult" ? "Result" : stage;
             workflow.Mode =
                 stage.StartsWith("Free") ? "free"
                 : stage == "MotionMenu" ? "motion"
                 : stage == "FeedbackMenu" || stage.StartsWith("Visual") || stage.StartsWith("Audio")
                     ? "feedback"
+                : stage.StartsWith("Course") ? "course"
                 : stage == "Home" || stage == "Waiting" ? ""
                 : "registration";
             workflow.presentationReady = true;
@@ -1616,6 +1812,12 @@ namespace WheelchairSonification.Runtime
                 };
             if (stage == "Paused")
                 workflow.Problem = "候補を一つに絞れませんでした。";
+            if (stage == "CourseResult")
+            {
+                workflow.courseReady = true;
+                workflow.courseSummary =
+                    "残差 M1 0.4 cm・M2 0.7 cm・M3 0.5 cm（最大 0.7 cm）\n前回の設定のまま測った場合のずれ 3.2 cm（RMS）";
+            }
             return workflow.Snapshot();
         }
 #endif

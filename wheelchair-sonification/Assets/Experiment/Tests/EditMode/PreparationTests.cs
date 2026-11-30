@@ -611,6 +611,114 @@ namespace WheelchairSonification.Tests
         }
 
         [Test]
+        public void AlignDisplayIsOfferedConsistentlyAcrossScreens()
+        {
+            Assert.That(
+                PreparationWorkflow.Preview("Home").actions.Select(a => a.id),
+                Does.Contain("alignDisplay")
+            );
+            Assert.That(
+                PreparationWorkflow.Preview("FeedbackMenu").actions.Select(a => a.id),
+                Does.Contain("alignDisplay")
+            );
+            Assert.That(
+                PreparationWorkflow.Preview("FreeMenu").actions.Select(a => a.id),
+                Does.Contain("alignDisplay")
+            );
+            Assert.That(
+                PreparationWorkflow.Preview("VisualReady").actions.Select(a => a.id),
+                Does.Contain("alignDisplay")
+            );
+            Assert.That(
+                PreparationWorkflow.Preview("AudioReady").actions.Select(a => a.id),
+                Does.Not.Contain("alignDisplay")
+            );
+        }
+
+        static PoseFrame CourseFrame(double t, Vector3 chassis)
+        {
+            var frame = new PoseFrame { time = t };
+            void Add(int role, Vector3 pos) =>
+                frame.poses.Add(
+                    new TrackerPose
+                    {
+                        key = "fixture-" + role,
+                        runtimeDeviceId = 100 + role,
+                        position = pos,
+                        rotation = Quaternion.identity,
+                        valid = true,
+                        acquiredTime = t,
+                        inputSystemTime = t,
+                    }
+                );
+            Add(2, new Vector3(-.38f, .32f, 0));
+            Add(3, new Vector3(.38f, .32f, 0));
+            Add(4, chassis);
+            return frame;
+        }
+
+        void HoldCourse(double seconds, Vector3 from, Vector3 to)
+        {
+            int n = (int)Math.Ceiling(seconds / .025);
+            for (int i = 1; i <= n; i++)
+            {
+                time += .025;
+                var pos = Vector3.Lerp(from, to, (float)i / n);
+                workflow.Tick(CourseFrame(time, pos), time, true, new FeedbackSettings(), .1f);
+            }
+        }
+
+        [Test]
+        public void CourseSetupRequiresRegistration()
+        {
+            Assert.That(() => workflow.Execute("course"), Throws.InvalidOperationException);
+        }
+
+        [Test]
+        public void CourseSetupCapturesMarkersWithChassisTrackerAndWritesRecord()
+        {
+            Calibrate();
+            Assert.That(workflow.View.entries.Select(e => e.id), Does.Contain("course"));
+            workflow.Execute("course");
+            Assert.That(workflow.Stage, Is.EqualTo("CourseReady"));
+            workflow.Execute("next");
+            Assert.That(workflow.Stage, Is.EqualTo("CourseMark1"));
+            var field = new[] { new Vector2(0, 0), new Vector2(0, 8), new Vector2(-5, 2) };
+            double angle = Math.PI / 6;
+            var offset = new Vector2(1.5f, -2f);
+            var current = new Vector3(.07f, .85f, -.15f);
+            for (int m = 0; m < 3; m++)
+            {
+                var d = field[m] - offset;
+                float c = (float)Math.Cos(-angle),
+                    s = (float)Math.Sin(-angle);
+                var target = new Vector3(
+                    c * d.x - s * d.y,
+                    .1f,
+                    s * d.x + c * d.y
+                );
+                HoldCourse(.6, current, target);
+                HoldCourse(2.6, target, target);
+                Assert.That(
+                    workflow.Stage,
+                    Is.EqualTo(m < 2 ? "CourseMark" + (m + 2) : "Result"),
+                    workflow.View.problem + workflow.View.technicalProblem
+                );
+                current = target;
+            }
+            Assert.That(workflow.View.courseReady, Is.True);
+            var recordPath = Path.Combine(workflow.View.directory, "course.json");
+            Assert.That(File.Exists(recordPath), Is.True);
+            var record = JsonUtility.FromJson<CourseSetupRecord>(
+                File.ReadAllText(recordPath)
+            );
+            Assert.That(record.trackerKey, Is.EqualTo("fixture-4"));
+            Assert.That(record.residualsM.Max(), Is.LessThan(.01));
+            Assert.That(record.previousDriftRmsM, Is.EqualTo(-1));
+            Assert.That(File.Exists(Path.Combine(folder, "course-setup-latest.json")), Is.True);
+        }
+
+        [Test]
         public void RegisteredStillnessIgnoresWristsButRequiresEveryCriticalDevice()
         {
             Calibrate();

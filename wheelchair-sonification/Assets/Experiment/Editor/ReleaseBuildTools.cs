@@ -210,7 +210,7 @@ namespace WheelchairSonification.Editor
             public bool standalonePreparation = true,
                 motionRoleProposals = true,
                 spatialRoleSelection = true;
-            public string[] preparationModes = { "registration", "motion", "feedback", "free" };
+            public string[] preparationModes = { "registration", "motion", "feedback", "free", "course" };
             public bool freeRunRecording = false;
             public string boundaryWarningControl =
                 "headset-configuration-only; physical-check-pending";
