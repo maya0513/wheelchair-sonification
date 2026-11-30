@@ -3,12 +3,15 @@
 // 使い方:
 //   node scripts/line-deviation.mts \
 //     --reference <基準線.csv> \          x_m,z_m,segment の列（フィールド座標、進行順）
+//     --trial-poses <試行のposes.csv> \
+//     --course-setup <アプリのコース設定course.json> \
+//     [--trial-speeds <試行のspeeds.csv>] [--trial-offset] \
+//     [--out-prefix <出力先prefix>]
+//   または、マーカー実測を機器チェックの記録から検出する従来方式:
 //     --markers <マーカー.csv> \          name,x_m,z_m の列（固定マーカー3点のフィールド座標）
 //     --check-poses <機器チェックのposes.csv> \
 //     --marker-key <マーカーに置いたトラッカーのkeyの一部> \
-//     --trial-poses <試行のposes.csv> \
-//     [--trial-speeds <試行のspeeds.csv>] [--trial-offset] \
-//     [--marker-select 0,1,2] [--out-prefix <出力先prefix>]
+//     [--marker-select 0,1,2]
 //
 // 手順:
 //   1. 機器チェックの poses.csv から、マーカーに置かれたトラッカーの静止位置を検出する
@@ -145,6 +148,55 @@ export function readMarkers(text: string): MarkerPoint[] {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) throw new Error('マーカーに数値でない座標があります');
     return p;
   });
+}
+
+// アプリのコース設定（course.json）を読む。マーカーのフィールド座標と実測（追跡座標）の
+// 両方が入っている。変換はここでは信頼せず、呼び出し側で再計算して残差を照合する。
+export interface CourseSetupData {
+  markers: MarkerPoint[];
+  measured: Vec2[];
+  trackerKey: string;
+  createdUtc: string;
+  appResidualsM: number[];
+  previousDriftRmsM: number;
+}
+
+export function readCourseSetup(text: string): CourseSetupData {
+  const record = JSON.parse(text) as {
+    trackerKey?: string;
+    createdUtc?: string;
+    residualsM?: number[];
+    previousDriftRmsM?: number;
+    markers?: {
+      id: string;
+      fieldX: number;
+      fieldZ: number;
+      trackingX: number;
+      trackingZ: number;
+    }[];
+  };
+  if (!record.markers || record.markers.length !== 3) {
+    throw new Error('コース設定にマーカー3点がありません');
+  }
+  const markers: MarkerPoint[] = [];
+  const measured: Vec2[] = [];
+  for (const m of record.markers) {
+    if (
+      ![m.fieldX, m.fieldZ, m.trackingX, m.trackingZ].every(Number.isFinite)
+    ) {
+      throw new Error(`コース設定のマーカー ${m.id} に数値でない座標があります`);
+    }
+    markers.push({ name: m.id, x: m.fieldX, z: m.fieldZ });
+    measured.push({ x: m.trackingX, z: m.trackingZ });
+  }
+  return {
+    markers,
+    measured,
+    trackerKey: record.trackerKey ?? '',
+    createdUtc: record.createdUtc ?? '',
+    appResidualsM: record.residualsM ?? [],
+    previousDriftRmsM: record.previousDriftRmsM ?? -1,
+  };
 }
 
 // ---------- 静止点の検出 ----------
@@ -434,33 +486,47 @@ export function main(argv: string[]): void {
   const checkPosesPath = argValue(argv, '--check-poses');
   const markerKey = argValue(argv, '--marker-key');
   const trialPosesPath = argValue(argv, '--trial-poses');
-  if (!referencePath || !markersPath || !checkPosesPath || !markerKey || !trialPosesPath) {
+  const courseSetupPath = argValue(argv, '--course-setup');
+  if (
+    !referencePath ||
+    !trialPosesPath ||
+    (!courseSetupPath && (!markersPath || !checkPosesPath || !markerKey))
+  ) {
     throw new Error(
-      '必須の引数: --reference --markers --check-poses --marker-key --trial-poses（詳細はファイル冒頭の使い方）',
+      '必須の引数: --reference --trial-poses と、--course-setup、または --markers --check-poses --marker-key の組（詳細はファイル冒頭の使い方）',
     );
   }
   const reference = readReference(readFileSync(referencePath, 'utf8'));
-  const markers = readMarkers(readFileSync(markersPath, 'utf8'));
-  const checkSamples = readPoseSamples(
-    readFileSync(checkPosesPath, 'utf8'),
-    argValue(argv, '--check-role') ?? 'Unassigned',
-    markerKey,
-  );
-  let measured = detectStationaryPoints(checkSamples);
-  const select = argValue(argv, '--marker-select');
-  if (select) {
-    const indices = select.split(',').map((s) => Number(s.trim()));
-    measured = indices.map((i) => {
-      const p = measured[i];
-      if (!p) throw new Error(`--marker-select の index ${i} に対応する静止点がありません`);
-      return p;
-    });
-  }
-  if (measured.length !== markers.length) {
-    throw new Error(
-      `静止点が ${measured.length} 個検出されましたが、マーカーは ${markers.length} 個です。` +
-        `検出位置: ${JSON.stringify(measured)}（--marker-select で使う静止点を選べます）`,
+  let markers: MarkerPoint[];
+  let measured: Vec2[];
+  let courseSetup: CourseSetupData | undefined;
+  if (courseSetupPath) {
+    courseSetup = readCourseSetup(readFileSync(courseSetupPath, 'utf8'));
+    markers = courseSetup.markers;
+    measured = courseSetup.measured;
+  } else {
+    markers = readMarkers(readFileSync(markersPath!, 'utf8'));
+    const checkSamples = readPoseSamples(
+      readFileSync(checkPosesPath!, 'utf8'),
+      argValue(argv, '--check-role') ?? 'Unassigned',
+      markerKey,
     );
+    measured = detectStationaryPoints(checkSamples);
+    const select = argValue(argv, '--marker-select');
+    if (select) {
+      const indices = select.split(',').map((s) => Number(s.trim()));
+      measured = indices.map((i) => {
+        const p = measured[i];
+        if (!p) throw new Error(`--marker-select の index ${i} に対応する静止点がありません`);
+        return p;
+      });
+    }
+    if (measured.length !== markers.length) {
+      throw new Error(
+        `静止点が ${measured.length} 個検出されましたが、マーカーは ${markers.length} 個です。` +
+          `検出位置: ${JSON.stringify(measured)}（--marker-select で使う静止点を選べます）`,
+      );
+    }
   }
   const { transform, residualsM, rmsResidualM } = fitRigid2D(measured, markers);
   const trialSamples = readPoseSamples(readFileSync(trialPosesPath, 'utf8'), 'Chassis');
@@ -490,6 +556,14 @@ export function main(argv: string[]): void {
           residualM: residualsM[i],
         })),
         rmsResidualM,
+        courseSetup: courseSetup
+          ? {
+              createdUtc: courseSetup.createdUtc,
+              trackerKey: courseSetup.trackerKey,
+              appResidualsM: courseSetup.appResidualsM,
+              previousDriftRmsM: courseSetup.previousDriftRmsM,
+            }
+          : undefined,
         trialSamples: trialSamples.length,
         aggregates,
         nearStops,

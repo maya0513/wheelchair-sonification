@@ -7,6 +7,7 @@ import {
   countNearStops,
   detectStationaryPoints,
   fitRigid2D,
+  readCourseSetup,
   readPoseSamples,
   type MarkerPoint,
   type PoseSample,
@@ -95,6 +96,35 @@ test('deviation series reproduces known lateral offsets per segment', () => {
   assert.ok(Math.abs(b.rmsM - 0.05) < 0.01, `B rms=${b.rmsM}`);
   const aRows = series.filter((r) => r.segment === 'A');
   assert.ok(aRows.every((r) => r.deviationM > 0.08), 'Aのズレは左側（正）のはず');
+});
+
+test('readCourseSetup supplies field and measured points that refit cleanly', () => {
+  const text = JSON.stringify({
+    version: 1,
+    createdUtc: '2026-11-30T00:00:00.0000000Z',
+    trackerKey: 'fixture-4',
+    definitionSource: 'provisional',
+    markers: MARKERS.map((m) => {
+      const t = toTracking(m);
+      return { id: m.name, fieldX: m.x, fieldZ: m.z, trackingX: t.x, trackingZ: t.z };
+    }),
+    cos: COS,
+    sin: SIN,
+    tx: T.x,
+    tz: T.z,
+    residualsM: [0.001, 0.002, 0.0015],
+    previousDriftRmsM: 0.032,
+  });
+  const data = readCourseSetup(text);
+  assert.equal(data.trackerKey, 'fixture-4');
+  assert.equal(data.previousDriftRmsM, 0.032);
+  assert.deepEqual(
+    data.markers.map((m) => m.name),
+    ['M1', 'M2', 'M3'],
+  );
+  const { rmsResidualM } = fitRigid2D(data.measured, data.markers);
+  assert.ok(rmsResidualM < 1e-9, `rms=${rmsResidualM}`);
+  assert.throws(() => readCourseSetup('{"markers": []}'), /マーカー3点/);
 });
 
 test('readPoseSamples keeps only valid rows of the requested role', () => {
