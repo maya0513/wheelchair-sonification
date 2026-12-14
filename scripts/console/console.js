@@ -28,7 +28,13 @@ async function api(path, body) {
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const data = await response.json();
+  const text = await response.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error('PCサーバーから不正な応答がありました（HTTP ' + response.status + '）。');
+  }
   if (!response.ok) throw new Error(data.error || '通信に失敗しました。');
   return data;
 }
@@ -47,10 +53,16 @@ async function saveEntry(type, data) {
     },
   };
   const key = 'wheelchair-unsaved-' + record.entry.id;
-  localStorage.setItem(key, JSON.stringify(record));
+  let stored = false;
+  try {
+    localStorage.setItem(key, JSON.stringify(record));
+    stored = true;
+  } catch {
+    // Browser storage being full must not block saving to the PC.
+  }
   try {
     await api('record', record);
-    localStorage.removeItem(key);
+    if (stored) localStorage.removeItem(key);
   } catch (e) {
     message('PC保存失敗。ブラウザーに未回収記録を保持：' + e.message);
     if (state.running) command('abort', 'pc_record_save_failure').catch(() => {});
@@ -58,15 +70,17 @@ async function saveEntry(type, data) {
   }
 }
 async function retryUnsaved() {
+  let failure = '';
   for (const key of Object.keys(localStorage).filter((k) => k.startsWith('wheelchair-unsaved-'))) {
     try {
       await api('record', JSON.parse(localStorage.getItem(key)));
       localStorage.removeItem(key);
     } catch (e) {
-      message('未保存のPC記録があります：' + e.message);
-      break;
+      // One broken record must not block resending the rest.
+      failure = e.message;
     }
   }
+  if (failure) message('未保存のPC記録があります：' + failure);
 }
 async function command(action, value = '', number = 0) {
   if (pendingId && action !== 'abort' && action !== 'prep.cancel')
@@ -180,7 +194,7 @@ for (const button of document.querySelectorAll('[data-page]'))
     message('');
   };
 click('pair', async () => {
-  const candidate = view.candidates[0];
+  const candidate = view?.candidates?.[0];
   if (!candidate) throw new Error('ゴーグルの接続を待ってください。');
   await api('pair', { deviceId: candidate.deviceId, code: $('pair-code').value });
 });
@@ -224,16 +238,16 @@ const phases = [
     'RetentionAssessment',
   ],
   tasks = ['None', 'Straight', 'FigureEight'];
-click('apply-selection', () =>
-  command(
-    'setSelection',
-    JSON.stringify({
-      phase: phases.indexOf($('phase').value),
-      task: tasks.indexOf($('task').value),
-      repetition: Number($('repetition').value),
-    }),
-  ),
-);
+click('apply-selection', () => {
+  const phase = phases.indexOf($('phase').value);
+  const task = tasks.indexOf($('task').value);
+  const repetition = Number($('repetition').value);
+  if (phase < 0 || task < 0)
+    throw new Error('現在の時点・課題はこの画面の選択肢にありません。状態を確認してください。');
+  if (!Number.isInteger(repetition) || repetition < 1 || repetition > 99)
+    throw new Error('反復は1–99の整数にしてください。');
+  return command('setSelection', JSON.stringify({ phase, task, repetition }));
+});
 click('record-start', () => {
   cancelAudio();
   clock.reset();
@@ -254,7 +268,12 @@ click('abort', async () => {
   await command('abort', orphanedTrial ? 'browser_session_changed' : 'operator_abort');
 });
 click('set-input', () => command('setInput', $('input-kind').value));
-click('set-volume', () => command('setVolume', '', Number($('volume').value)));
+click('set-volume', () => {
+  const volume = $('volume').value === '' ? NaN : Number($('volume').value);
+  if (!Number.isFinite(volume) || volume < 0 || volume > 0.3)
+    throw new Error('音量の範囲は0–0.3です。');
+  return command('setVolume', '', volume);
+});
 click('align-display', () => command('alignDisplay'));
 click('eye-calibration', () => command('eyeCalibration', 'confirmed'));
 click('capture', () => command('calibrate'));
@@ -302,7 +321,10 @@ for (const [key, label] of Object.entries(settingLabels)) {
 }
 click('save-prep-settings', () => {
   const settings = Object.fromEntries(
-    Object.keys(settingLabels).map((k) => [k, Number($('setting-' + k).value)]),
+    Object.keys(settingLabels).map((k) => [
+      k,
+      $('setting-' + k).value === '' ? NaN : Number($('setting-' + k).value),
+    ]),
   );
   if (Object.values(settings).some((v) => !Number.isFinite(v)))
     throw new Error('判定設定に数値を入力してください。');
@@ -875,7 +897,10 @@ function renderPreparation(usable, active, busy) {
   );
 }
 $('manual-device').addEventListener('change', () => render());
+let polling = false;
 async function poll() {
+  if (polling) return;
+  polling = true;
   try {
     await api('heartbeat', {});
     view = await api('state');
@@ -896,11 +921,15 @@ async function poll() {
     render();
   } catch (e) {
     message('通信エラー：' + e.message);
+    if (view) view.connected = false;
     if (['running', 'preparing'].includes(clock.state)) {
       try {
         await endClock(true, 'pc_server_connection_lost');
       } catch {}
     }
+    render();
+  } finally {
+    polling = false;
   }
 }
 setInterval(() => {

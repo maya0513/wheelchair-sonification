@@ -15,6 +15,7 @@ export class TrialClock {
     this.endedAt = null;
   }
   prepare(delayMs = 3000, trialId = '') {
+    if (!Number.isFinite(delayMs) || delayMs < 0) throw new Error('合図までの時間が不正です。');
     if (this.state === 'preparing' || this.state === 'running') throw new Error('既に計時中です。');
     if (this.hasResultFor(trialId))
       throw new Error('この試行は計時済みです。再試行は新しい記録として開始してください。');
@@ -36,7 +37,11 @@ export class TrialClock {
     return this.result();
   }
   cancel(reason = 'operator_cancel') {
+    // Idempotent like stop(): cancelling twice (or after stopping) must
+    // not produce a second timing record.
+    if (this.state !== 'preparing' && this.state !== 'running') return null;
     const prior = this.state;
+    if (prior === 'running') this.endedAt = this.now();
     this.state = 'cancelled';
     return { ...this.result(), priorState: prior, reason };
   }
@@ -64,6 +69,9 @@ export function spaceStops(event) {
   return (
     event.code === 'Space' &&
     !event.repeat &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey &&
     !['input', 'textarea', 'select'].includes(tag) &&
     !event.target?.isContentEditable
   );

@@ -110,3 +110,24 @@ test('failed start cannot claim a trial, including a synthetic input trial', () 
     true,
   );
 });
+
+test('cancel is idempotent and does not produce a second record', () => {
+  let now = 0;
+  const clock = new TrialClock(() => now);
+  assert.equal(clock.cancel(), null);
+  clock.prepare(3000, 'trial-x');
+  now = 4000;
+  assert.equal(clock.tick(), 'running');
+  const cancelled = clock.cancel('operator_cancel');
+  assert.equal(cancelled.priorState, 'running');
+  assert.equal(clock.cancel('operator_cancel'), null);
+  now = 9000;
+  assert.equal(clock.elapsed(), 1);
+  const stopped = new TrialClock(() => now);
+  stopped.prepare(0, 'trial-y');
+  now = 10000;
+  assert.equal(stopped.stop().seconds, 1);
+  assert.equal(stopped.cancel(), null);
+  assert.equal(spaceStops({ code: 'Space', ctrlKey: true, target: {} }), false);
+  assert.equal(spaceStops({ code: 'Space', metaKey: true, target: {} }), false);
+});
