@@ -103,7 +103,7 @@ test('readCourseSetup supplies field and measured points that refit cleanly', ()
     version: 1,
     createdUtc: '2026-11-30T00:00:00.0000000Z',
     trackerKey: 'fixture-4',
-    definitionSource: 'provisional',
+    definitionSource: 'default',
     markers: MARKERS.map((m) => {
       const t = toTracking(m);
       return { id: m.name, fieldX: m.x, fieldZ: m.z, trackingX: t.x, trackingZ: t.z };

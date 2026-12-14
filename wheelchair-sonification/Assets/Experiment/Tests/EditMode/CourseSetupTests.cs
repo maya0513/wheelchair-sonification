@@ -12,8 +12,8 @@ namespace WheelchairSonification.Tests
         static readonly Vector2[] Field =
         {
             new Vector2(0, 0),
-            new Vector2(0, 8),
-            new Vector2(-5, 2),
+            new Vector2(3, 1),
+            new Vector2(-3, 1),
         };
 
         [Test]
@@ -75,14 +75,14 @@ namespace WheelchairSonification.Tests
         }
 
         [Test]
-        public void ProvisionalDefinitionIsUsedWithoutFile()
+        public void DefaultDefinitionIsUsedWithoutFile()
         {
             var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             try
             {
                 var markers = CourseDefinition.Load(root, out var source);
-                Assert.That(source, Is.EqualTo("provisional"));
+                Assert.That(source, Is.EqualTo("default"));
                 Assert.That(markers.Select(m => m.id), Is.EqualTo(new[] { "M1", "M2", "M3" }));
             }
             finally

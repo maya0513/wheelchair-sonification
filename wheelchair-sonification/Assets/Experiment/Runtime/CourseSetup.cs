@@ -69,35 +69,32 @@ namespace WheelchairSonification.Runtime
         public CourseMarkerPoint[] markers;
     }
 
-    // The field coordinates of the three fixed markers. Provisional values are
-    // built in so the flow works before the field is measured; once the course
-    // is fixed, write course-definition.json (same shape as
-    // CourseDefinitionFile) into the storage root to override them without an
-    // app update.
+    // The field coordinates of the three fixed markers. The course is a
+    // stadium: two 4 m straights joined by semicircles of radius 1 m. The
+    // origin is the start point at the middle of one straight, x runs along
+    // the straights in the start direction, and z runs across to the other
+    // straight. M2 and M3 are the semicircle apexes. To move the course
+    // without an app update, write course-definition.json (same shape as
+    // CourseDefinitionFile) into the storage root to override these values.
     public static class CourseDefinition
     {
         public static readonly string[] MarkerIds = { "M1", "M2", "M3" };
-        public static readonly string[] MarkerNames =
-        {
-            "スタート地点",
-            "通路の上端",
-            "広い部分",
-        };
+        public static readonly string[] MarkerNames = { "スタート地点", "右端", "左端" };
 
-        public static CourseMarkerPoint[] Provisional() =>
+        public static CourseMarkerPoint[] Default() =>
             new[]
             {
                 new CourseMarkerPoint { id = "M1", fieldX = 0, fieldZ = 0 },
-                new CourseMarkerPoint { id = "M2", fieldX = 0, fieldZ = 8 },
-                new CourseMarkerPoint { id = "M3", fieldX = -5, fieldZ = 2 },
+                new CourseMarkerPoint { id = "M2", fieldX = 3, fieldZ = 1 },
+                new CourseMarkerPoint { id = "M3", fieldX = -3, fieldZ = 1 },
             };
 
         public static CourseMarkerPoint[] Load(string root, out string source)
         {
-            source = "provisional";
+            source = "default";
             var path = Path.Combine(root, "course-definition.json");
             if (!File.Exists(path))
-                return Provisional();
+                return Default();
             CourseDefinitionFile parsed;
             try
             {

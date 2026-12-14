@@ -683,7 +683,10 @@ namespace WheelchairSonification.Tests
             Assert.That(workflow.Stage, Is.EqualTo("CourseReady"));
             workflow.Execute("next");
             Assert.That(workflow.Stage, Is.EqualTo("CourseMark1"));
-            var field = new[] { new Vector2(0, 0), new Vector2(0, 8), new Vector2(-5, 2) };
+            var field = CourseDefinition
+                .Default()
+                .Select(m => new Vector2((float)m.fieldX, (float)m.fieldZ))
+                .ToArray();
             double angle = Math.PI / 6;
             var offset = new Vector2(1.5f, -2f);
             var current = new Vector3(.07f, .85f, -.15f);
