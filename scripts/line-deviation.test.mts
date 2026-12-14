@@ -9,6 +9,8 @@ import {
   fitRigid2D,
   readCourseSetup,
   readPoseSamples,
+  readReference,
+  readMarkers,
   type MarkerPoint,
   type PoseSample,
   type ReferencePoint,
@@ -155,4 +157,12 @@ test('countNearStops counts only stops at or above the minimum duration', () => 
   const result = countNearStops(rows);
   assert.equal(result.episodes, 1);
   assert.ok(Math.abs(result.totalS - 1.2) < 0.05, `total=${result.totalS}`);
+});
+
+test('readReference rejects too few points and empty coordinates', () => {
+  assert.throws(() => readReference('x_m,z_m,segment\n0,0,A\n'), /2点以上/);
+  assert.throws(() => readReference('x_m,z_m,segment\n0,0,A\n,1,A\n'), /数値でない/);
+  assert.throws(() => readMarkers('name,x_m,z_m\nM1,,0\n'), /数値でない/);
+  const points = readReference('\uFEFFx_m,z_m,segment\n0,0,A\n1,0,A\n');
+  assert.equal(points.length, 2);
 });

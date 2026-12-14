@@ -56,6 +56,7 @@ export interface Transform2D {
 
 // 最小限のRFC 4180風パーサ（引用符とカンマのエスケープに対応）
 export function parseCsv(text: string): string[][] {
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -131,11 +132,14 @@ export function readReference(text: string): ReferencePoint[] {
   const ix = columnIndex(header, 'x_m');
   const iz = columnIndex(header, 'z_m');
   const iseg = columnIndex(header, 'segment');
-  return rows.slice(1).map((r) => {
+  const points = rows.slice(1).map((r) => {
     const p = { x: Number(r[ix]), z: Number(r[iz]), segment: r[iseg] ?? '' };
-    if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) throw new Error('基準線に数値でない座標があります');
+    if (r[ix] === '' || r[iz] === '' || !Number.isFinite(p.x) || !Number.isFinite(p.z))
+      throw new Error('基準線に数値でない座標があります');
     return p;
   });
+  if (points.length < 2) throw new Error('基準線には2点以上が必要です');
+  return points;
 }
 
 export function readMarkers(text: string): MarkerPoint[] {
@@ -146,7 +150,8 @@ export function readMarkers(text: string): MarkerPoint[] {
   const iz = columnIndex(header, 'z_m');
   return rows.slice(1).map((r) => {
     const p = { name: r[iname] ?? '', x: Number(r[ix]), z: Number(r[iz]) };
-    if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) throw new Error('マーカーに数値でない座標があります');
+    if (r[ix] === '' || r[iz] === '' || !Number.isFinite(p.x) || !Number.isFinite(p.z))
+      throw new Error('マーカーに数値でない座標があります');
     return p;
   });
 }
@@ -399,7 +404,7 @@ export function aggregateDeviations(rows: DeviationRow[]): Aggregate[] {
       durationS,
       rmsM: Math.sqrt(g.reduce((s, r) => s + r.deviationM * r.deviationM, 0) / g.length),
       maeM: g.reduce((s, r) => s + Math.abs(r.deviationM), 0) / g.length,
-      maxAbsM: Math.max(...g.map((r) => Math.abs(r.deviationM))),
+      maxAbsM: g.reduce((m, r) => Math.max(m, Math.abs(r.deviationM)), 0),
       meanSpeedMps: durationS > 0 ? pathM / durationS : 0,
     };
   };
@@ -426,10 +431,10 @@ export function readSpeedRows(text: string): SpeedRow[] {
   const ir = columnIndex(header, 'right_filtered_rps');
   const out: SpeedRow[] = [];
   for (const r of rows.slice(1)) {
-    const left = Number(r[il]);
-    const right = Number(r[ir]);
+    const left = r[il] === '' ? NaN : Number(r[il]);
+    const right = r[ir] === '' ? NaN : Number(r[ir]);
     out.push({
-      t: Number(r[it]),
+      t: r[it] === '' ? NaN : Number(r[it]),
       valid: r[ivalid] === 'True' || r[ivalid] === 'true',
       leftFilteredRps: Number.isFinite(left) ? left : NaN,
       rightFilteredRps: Number.isFinite(right) ? right : NaN,
@@ -482,6 +487,22 @@ function argValue(args: string[], name: string): string | undefined {
 }
 
 export function main(argv: string[]): void {
+  const known = new Set([
+    '--reference',
+    '--markers',
+    '--check-poses',
+    '--marker-key',
+    '--check-role',
+    '--marker-select',
+    '--trial-poses',
+    '--trial-speeds',
+    '--trial-offset',
+    '--course-setup',
+    '--out-prefix',
+  ]);
+  for (const arg of argv)
+    if (arg.startsWith('--') && !known.has(arg))
+      throw new Error(`未知の引数です: ${arg}（詳細はファイル冒頭の使い方）`);
   const referencePath = argValue(argv, '--reference');
   const markersPath = argValue(argv, '--markers');
   const checkPosesPath = argValue(argv, '--check-poses');
@@ -531,6 +552,8 @@ export function main(argv: string[]): void {
   }
   const { transform, residualsM, rmsResidualM } = fitRigid2D(measured, markers);
   const trialSamples = readPoseSamples(readFileSync(trialPosesPath, 'utf8'), 'Chassis');
+  if (trialSamples.length === 0)
+    throw new Error('試行のChassis有効サンプルがありません。入力ファイルを確認してください。');
   const series = computeDeviationSeries(reference, transform, trialSamples, argv.includes('--trial-offset'));
   const aggregates = aggregateDeviations(series);
   const speedsPath = argValue(argv, '--trial-speeds');

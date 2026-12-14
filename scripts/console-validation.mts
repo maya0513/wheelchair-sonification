@@ -35,15 +35,23 @@ export function completedSoak(root: string) {
   for (const name of reports) {
     const path = join(base, name, 'result.json');
     if (!existsSync(path)) continue;
-    const r = JSON.parse(readFileSync(path, 'utf8'));
+    let r: any;
+    try {
+      r = JSON.parse(readFileSync(path, 'utf8'));
+    } catch {
+      continue;
+    }
     if (
-      r.passed === true &&
+      r?.passed === true &&
       r.synthetic === true &&
       r.physicalDeviceMeasured === false &&
+      typeof r.realElapsedSeconds === 'number' &&
       r.realElapsedSeconds >= 5400 &&
+      typeof r.requestedSeconds === 'number' &&
       r.requestedSeconds >= 5400 &&
       r.finished === true &&
-      r.archives?.length > 0 &&
+      Array.isArray(r.archives) &&
+      r.archives.length > 0 &&
       r.runtimeSourceFingerprint === fingerprint
     )
       return {

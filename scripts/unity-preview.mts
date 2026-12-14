@@ -161,7 +161,12 @@ function fingerprint(root: string) {
 // 生きていなければ、前回の異常終了で残った残骸とみなして取り除く。
 function editorRunning(project: string) {
   const pattern = 'projectPath ' + project.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return spawnSync('pgrep', ['-f', pattern]).status === 0;
+  const result = spawnSync('pgrep', ['-f', pattern]);
+  // pgrep exit 1 means no match. Anything else (missing pgrep, signal)
+  // must not be read as "not running" before deleting the lockfile.
+  if (result.status !== 0 && result.status !== 1)
+    throw new Error('Unity Editorの稼働を確認できません。pgrepの状態を確認してください。');
+  return result.status === 0;
 }
 
 function clearStaleLockfile(project: string) {
@@ -200,6 +205,8 @@ export async function runPreview(
     console.log('前回の異常終了で残ったロックファイルを削除しました。');
   }
   await prepareXrSdk(root);
+  if (existsSync(lockfile) && editorRunning(project))
+    throw new Error('Unity Editorを閉じてから実行してください。');
   const editor = editorPath(version, process.platform, env);
   mkdirSync(join(root, '.local/logs'), { recursive: true });
   const commit = spawnSync('git', ['rev-parse', 'HEAD'], {

@@ -89,7 +89,7 @@ export async function buildRelease(
   }
   closeSync(lockHandle);
   let staging: string | undefined;
-  const restoreSettings = snapshotUnitySettings(project);
+  let restoreSettings: (() => void) | undefined;
   const sourceCommit =
     spawnSync('git', ['rev-parse', 'HEAD'], {
       cwd: root,
@@ -97,6 +97,7 @@ export async function buildRelease(
       shell: false,
     }).stdout?.trim() || 'unknown';
   try {
+    restoreSettings = snapshotUnitySettings(project);
     // Unityはビルド時に設定を保存する。Editor終了後に空の辞書等も含めて復元する。
     staging = mkdtempSync(join(builds, '.android-release-'));
     if (existsSync(log)) {
@@ -128,7 +129,7 @@ export async function buildRelease(
         WHEELCHAIR_SOURCE_COMMIT: sourceCommit,
       },
     });
-    restoreSettings();
+    restoreSettings?.();
     if (code !== 0) throw new Error(`Unityが終了コード${code}で失敗しました。ログ: ${log}`);
     if (!existsSync(log)) throw new Error(`今回のUnityログがありません: ${log}`);
     if (
@@ -203,7 +204,7 @@ export async function buildRelease(
     return output;
   } finally {
     try {
-      restoreSettings();
+      restoreSettings?.();
     } finally {
       try {
         if (staging) rmSync(staging, { recursive: true, force: true });

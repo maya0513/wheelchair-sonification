@@ -43,7 +43,10 @@ export async function publishRelease(
     throw new Error('versionCodeは1〜2100000000の整数にしてください。');
   const { root, run, build } = options;
   const signing = signingEnvironment(root, options.env);
-  const env = options.env; // GitHub/Git processes do not need the locally loaded signing passwords.
+  // GitHub/Git processes do not need the signing passwords, whether they
+  // came from the profile or were set explicitly in the environment.
+  const env = { ...options.env };
+  for (const name of signingVariables) delete env[name];
   if (
     signingVariables.some((name) => !signing[name]) ||
     !existsSync(resolve(root, signing.UNITY_ANDROID_KEYSTORE || '.missing-signing-key'))
@@ -167,11 +170,14 @@ export async function publishRelease(
     for (const file of files)
       if (
         !assets.some(
-          (asset: { name: string; size: number }) =>
-            asset.name === file && asset.size === statSync(join(output, file)).size,
+          (asset: { name: string; size: number; state?: string; digest?: string }) =>
+            asset.name === file &&
+            asset.size === statSync(join(output, file)).size &&
+            (asset.state === undefined || asset.state === 'uploaded') &&
+            (asset.digest === undefined || asset.digest === 'sha256:' + sha256),
         )
       )
-        throw new Error('添付ファイルの名前・サイズを確認できません。');
+        throw new Error('添付ファイルの名前・サイズ・ダイジェストを確認できません。');
     checked('gh', [
       'release',
       'edit',

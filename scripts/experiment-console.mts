@@ -87,6 +87,8 @@ export function createConsoleServer(
       if (Array.isArray(saved))
         for (const item of saved) {
           if (
+            item &&
+            typeof item === 'object' &&
             /^[a-f0-9-]{36}$/.test(item.id || '') &&
             /^[a-f0-9-]{36}-Wheelchair[A-Za-z0-9_-]+\.zip$/.test(item.name || '') &&
             /^[a-f0-9]{64}$/.test(item.sha256 || '') &&
@@ -247,10 +249,11 @@ export function createConsoleServer(
             renameSync(temporary, file);
             archives.push({ id, name: basename(file), sha256: actual, size });
             writeFileSync(file + '.sha256', actual + '  ' + basename(file) + '\n', { mode: 0o600 });
-            writeFileSync(archiveIndex + '.partial', JSON.stringify(archives, null, 2) + '\n', {
+            const indexPartial = archiveIndex + '.' + id + '.partial';
+            writeFileSync(indexPartial, JSON.stringify(archives, null, 2) + '\n', {
               mode: 0o600,
             });
-            renameSync(archiveIndex + '.partial', archiveIndex);
+            renameSync(indexPartial, archiveIndex);
             return send(response, 200, { saved: true, sha256: actual, size });
           } catch (error) {
             rmSync(temporary, { force: true });
@@ -426,7 +429,9 @@ export function createConsoleServer(
           'Content-Disposition': 'attachment; filename="' + archive.name + '"',
           'Cache-Control': 'no-store',
         });
-        createReadStream(file).pipe(response);
+        const stream = createReadStream(file);
+        stream.on('error', () => response.destroy());
+        stream.pipe(response);
         return;
       }
       return send(response, 404, { error: 'ページがありません。' });

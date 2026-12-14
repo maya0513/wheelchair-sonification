@@ -18,12 +18,13 @@ mkdirSync(output, { recursive: true });
 const app = createConsoleServer({ dataDirectory: join(output, 'recovered-records') });
 await app.listen();
 const endpoint = 'http://127.0.0.1:8765';
-const page = await fetch(endpoint);
+const page = await fetch(endpoint, { signal: AbortSignal.timeout(10000) });
 const html = await page.text();
 const cookie = page.headers.get('set-cookie')!.split(';')[0];
 const csrf = /name="csrf" content="([a-f0-9]+)"/.exec(html)![1];
 async function api(path: string, body?: any) {
   const response = await fetch(endpoint + '/api/' + path, {
+    signal: AbortSignal.timeout(10000),
     method: body === undefined ? 'GET' : 'POST',
     headers: { cookie, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),

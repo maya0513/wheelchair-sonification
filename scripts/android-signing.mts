@@ -54,7 +54,6 @@ export function initializeSigning(
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   if (process.platform !== 'win32') chmodSync(directory, 0o700);
   const password = randomBytes(36).toString('base64url');
-  let created = false;
   try {
     const result = run(
       keytool,
@@ -85,7 +84,6 @@ export function initializeSigning(
     );
     if (result.status !== 0 || !existsSync(keystore))
       throw new Error('署名鍵の作成に失敗しました。OpenJDKと保存先を確認してください。');
-    created = true;
     if (process.platform !== 'win32') chmodSync(keystore, 0o600);
     const values = {
       UNITY_ANDROID_KEYSTORE: keystore,
@@ -98,7 +96,10 @@ export function initializeSigning(
       `配布用の署名鍵を作成しました。\n鍵: ${keystore}\n設定: ${profile}\n両ファイルを安全な場所へバックアップしてください。パスワードは表示しません。`,
     );
   } catch (error) {
-    if (!created) rmSync(keystore, { force: true });
+    // If the profile could not be written, the generated password is lost
+    // and the keystore can never be used; remove it so setup can be retried
+    // instead of leaving an unrecoverable half-initialized state.
+    if (!existsSync(profile)) rmSync(keystore, { force: true });
     throw error;
   }
 }
