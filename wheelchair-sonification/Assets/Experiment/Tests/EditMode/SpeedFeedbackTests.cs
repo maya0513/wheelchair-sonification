@@ -150,6 +150,18 @@ namespace WheelchairSonification.Tests
         }
 
         [Test]
+        public void ZeroStopThresholdIsRejected()
+        {
+            // With stopRps = 0 the hysteresis could never turn the tone off.
+            var settings = new FeedbackSettings { stopRps = 0 };
+            Assert.That(() => settings.Validate(), Throws.ArgumentException);
+            Assert.That(
+                () => new SpeedFeedbackEngine(settings),
+                Throws.ArgumentException
+            );
+        }
+
+        [Test]
         public void VisualNeverProducesAudio()
         {
             var e = new SpeedFeedbackEngine(new FeedbackSettings());

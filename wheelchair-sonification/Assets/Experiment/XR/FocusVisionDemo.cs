@@ -245,6 +245,10 @@ namespace WheelchairSonification.XR
                 hasPassthrough = result == XrResult.XR_SUCCESS;
                 if (!hasPassthrough)
                 {
+                    // A transient failure must not disable passthrough until
+                    // the next pause/resume; retry after a short interval.
+                    attempted = false;
+                    nextAttempt = Time.realtimeSinceStartupAsDouble + 2;
                     SetReady(false, "パススルー生成失敗：" + result);
                     return;
                 }

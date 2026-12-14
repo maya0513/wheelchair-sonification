@@ -276,7 +276,9 @@ namespace WheelchairSonification.XR
             if (state.canConfirmStopped)
                 footerText.text = "安全に止まったらA／Xで\n準備画面へ戻れます";
             string key =
-                state.stage
+                state.title
+                + "|"
+                + state.stage
                 + "|"
                 + state.instruction
                 + "|"

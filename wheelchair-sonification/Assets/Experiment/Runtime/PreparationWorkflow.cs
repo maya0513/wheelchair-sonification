@@ -137,7 +137,8 @@ namespace WheelchairSonification.Runtime
         bool presentationReady,
             displayReady = true;
         string displayAlignmentReason = "";
-        readonly List<Vector3> courseWindow = new List<Vector3>();
+        readonly List<(double time, Vector3 position)> courseWindow =
+            new List<(double, Vector3)>();
         readonly Vector2[] courseTracking = new Vector2[3];
         CourseSetupRecord previousCourse,
             courseRecord;
@@ -398,10 +399,6 @@ namespace WheelchairSonification.Runtime
                     break;
                 case "AudioReady":
                     Enter("Audio");
-                    break;
-                case "Paused":
-                    Enter("ForwardReady");
-                    manual = true;
                     break;
                 default:
                     throw new InvalidOperationException("画面の案内を確認してください。");
@@ -711,6 +708,16 @@ namespace WheelchairSonification.Runtime
                 return;
             }
             bool stable = IsStill(frame, previous);
+            if (stable && (Stage == "WristLeft" || Stage == "WristRight") && previous != null)
+                stable = frame
+                    .poses.Where(p => p.valid && !proposed.Contains(p.key))
+                    .All(p =>
+                    {
+                        var last = previous.Find(p.key);
+                        return last?.valid == true
+                            && last.runtimeDeviceId == p.runtimeDeviceId
+                            && PoseStill(p, last, frame.time - previous.time);
+                    });
             if (stopConfirmedManually && ShowsMotion(frame, previous))
             {
                 stopConfirmedManually = false;
@@ -906,13 +913,22 @@ namespace WheelchairSonification.Runtime
                 courseWindow.Clear();
                 return;
             }
-            courseWindow.Add(pose.position);
+            courseWindow.Add((now, pose.position));
+            courseWindow.RemoveAll(p => now - p.time > Settings.stillSeconds);
             if (!courseArmed || !StillLongEnough() || courseWindow.Count < 10)
                 return;
             Vector2 mean = Vector2.zero;
             foreach (var p in courseWindow)
-                mean += new Vector2(p.x, p.z);
+                mean += new Vector2(p.position.x, p.position.z);
             mean /= courseWindow.Count;
+            // Slow drift under the still-speed threshold must not be averaged
+            // into the marker position; wait until the window is tight.
+            if (
+                courseWindow.Any(p =>
+                    Vector2.Distance(new Vector2(p.position.x, p.position.z), mean) > .02f
+                )
+            )
+                return;
             courseTracking[index] = mean;
             courseWindow.Clear();
             courseArmed = false;

@@ -42,7 +42,9 @@ namespace WheelchairSonification.Runtime
             if (
                 !roots.Any(r =>
                     Directory.Exists(r.path)
-                    && Directory.GetFiles(r.path, "*", SearchOption.AllDirectories).Length > 0
+                    && Directory
+                        .GetFiles(r.path, "*", SearchOption.AllDirectories)
+                        .Any(f => !f.EndsWith(".partial", StringComparison.Ordinal))
                 )
             )
                 throw new InvalidOperationException("取り出せる記録がありません。");

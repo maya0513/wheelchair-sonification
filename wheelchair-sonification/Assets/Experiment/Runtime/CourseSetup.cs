@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
 namespace WheelchairSonification.Runtime
@@ -52,9 +53,28 @@ namespace WheelchairSonification.Runtime
                 if (!File.Exists(path))
                     return null;
                 var record = JsonUtility.FromJson<CourseSetupRecord>(File.ReadAllText(path));
-                return record != null && record.markers != null && record.markers.Length == 3
-                    ? record
-                    : null;
+                if (
+                    record == null
+                    || record.markers == null
+                    || record.markers.Length != 3
+                    || !double.IsFinite(record.cos)
+                    || !double.IsFinite(record.sin)
+                    || !double.IsFinite(record.tx)
+                    || !double.IsFinite(record.tz)
+                    || Math.Abs(record.cos * record.cos + record.sin * record.sin - 1) > .01
+                    || record.residualsM == null
+                    || record.residualsM.Length != 3
+                    || record.residualsM.Any(r => !double.IsFinite(r))
+                    || record.markers.Any(m =>
+                        m == null
+                        || !double.IsFinite(m.fieldX)
+                        || !double.IsFinite(m.fieldZ)
+                        || !double.IsFinite(m.trackingX)
+                        || !double.IsFinite(m.trackingZ)
+                    )
+                )
+                    return null;
+                return record;
             }
             catch
             {

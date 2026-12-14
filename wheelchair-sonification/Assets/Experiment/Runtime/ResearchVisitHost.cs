@@ -300,7 +300,7 @@ namespace WheelchairSonification.Runtime
                         if (
                             !System.Text.RegularExpressions.Regex.IsMatch(
                                 c.value ?? "",
-                                "^[A-Za-z0-9_-]{1,40}$"
+                                "\\A[A-Za-z0-9_-]{1,40}\\z"
                             )
                         )
                             throw new ArgumentException(
@@ -330,7 +330,12 @@ namespace WheelchairSonification.Runtime
                         SetInput(c.value);
                         break;
                     case "setGroup":
-                        Research.Group = (StudyGroup)Enum.Parse(typeof(StudyGroup), c.value);
+                        if (
+                            !Enum.TryParse(c.value, out StudyGroup parsedGroup)
+                            || !Enum.IsDefined(typeof(StudyGroup), parsedGroup)
+                        )
+                            throw new ArgumentException("割付群を確認してください。");
+                        Research.Group = parsedGroup;
                         groupAssigned = true;
                         break;
                     case "setSelection":
@@ -368,6 +373,13 @@ namespace WheelchairSonification.Runtime
                         Suspend(string.IsNullOrEmpty(c.value) ? "operator_abort" : c.value);
                         break;
                     case "assignRole":
+                        if (
+                            !double.IsFinite(c.number)
+                            || c.number != Math.Floor(c.number)
+                            || c.number < 0
+                            || c.number > 4
+                        )
+                            throw new ArgumentException("役割を確認してください。");
                         if (string.IsNullOrEmpty(c.value))
                             Research.Wizard.Unbind((TrackerRole)(int)c.number);
                         else
@@ -391,22 +403,29 @@ namespace WheelchairSonification.Runtime
                         if (!Research.PresentationReady)
                             throw new InvalidOperationException(Research.PresentationStatus);
                         var parts = c.value.Split(':');
-                        var group = (StudyGroup)Enum.Parse(typeof(StudyGroup), parts[0]);
-                        if (parts.Length != 3)
+                        if (
+                            parts.Length != 3
+                            || !Enum.TryParse(parts[0], out StudyGroup group)
+                            || !Enum.IsDefined(typeof(StudyGroup), group)
+                            || !double.TryParse(
+                                parts[1],
+                                System.Globalization.NumberStyles.Float,
+                                System.Globalization.CultureInfo.InvariantCulture,
+                                out double exampleLeft
+                            )
+                            || !double.TryParse(
+                                parts[2],
+                                System.Globalization.NumberStyles.Float,
+                                System.Globalization.CultureInfo.InvariantCulture,
+                                out double exampleRight
+                            )
+                            || !double.IsFinite(exampleLeft)
+                            || !double.IsFinite(exampleRight)
+                        )
                             throw new ArgumentException("見本を選んでください。");
                         if (group == StudyGroup.Visual && Research.DisplayReady?.Invoke() == false)
                             throw new InvalidOperationException("表示位置を合わせてください。");
-                        Present?.Invoke(
-                            group,
-                            double.Parse(
-                                parts[1],
-                                System.Globalization.CultureInfo.InvariantCulture
-                            ),
-                            double.Parse(
-                                parts[2],
-                                System.Globalization.CultureInfo.InvariantCulture
-                            )
-                        );
+                        Present?.Invoke(group, exampleLeft, exampleRight);
                         break;
                     case "export":
                         FindUnrecoveredTrials();
@@ -422,10 +441,11 @@ namespace WheelchairSonification.Runtime
                 if (c.action != "abort")
                     Error = null;
                 Revision++;
+                bool saved = true;
                 if (c.action != "abort" || !Preparation.IsFreeSession)
-                    Save();
-                result.ok = true;
-                result.message = "反映しました。";
+                    saved = Save();
+                result.ok = saved;
+                result.message = saved ? "反映しました。" : Error;
             }
             catch (Exception e)
             {
@@ -554,23 +574,26 @@ namespace WheelchairSonification.Runtime
                 PrepareNextTransfer();
         }
 
-        void Save()
+        bool Save()
         {
             if (string.IsNullOrEmpty(visitId))
-                return;
+                return true;
             try
             {
                 FileStorage.EnsureReserve(VisitRoot);
                 string file = Path.Combine(VisitRoot, visitId + ".json");
                 File.WriteAllText(file + ".partial", JsonUtility.ToJson(Snapshot(), true));
                 if (File.Exists(file))
-                    File.Delete(file);
-                File.Move(file + ".partial", file);
+                    File.Replace(file + ".partial", file, null);
+                else
+                    File.Move(file + ".partial", file);
+                return true;
             }
             catch (Exception e)
             {
                 Error = "visit_save_failure:" + e.Message;
                 Research.Interrupt("visit_save_failure");
+                return false;
             }
         }
 

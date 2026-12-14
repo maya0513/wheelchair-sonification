@@ -101,16 +101,30 @@ namespace WheelchairSonification.Runtime
                 EyeSource.Kind,
                 EyeCalibrationConfirmed
             );
-            EyeQuality = log.EyeLog.Quality;
-            estimator = new WheelSpeedEstimator(Wizard.Calibration, Settings.maximumGapSeconds);
-            feedback = new SpeedFeedbackEngine(Settings);
-            Output.Volume = Volume;
-            Active = true;
-            TrainingEnded = false;
-            wasValid = false;
-            previousTime = Time.realtimeSinceStartupAsDouble;
-            flushAt = previousTime + .5;
-            log.Event(previousTime, "record_started");
+            try
+            {
+                EyeQuality = log.EyeLog.Quality;
+                estimator = new WheelSpeedEstimator(
+                    Wizard.Calibration,
+                    Settings.maximumGapSeconds
+                );
+                feedback = new SpeedFeedbackEngine(Settings);
+                Output.Volume = Volume;
+                Output.FadeSeconds = Settings.fadeSeconds;
+                Active = true;
+                TrainingEnded = false;
+                wasValid = true;
+                previousTime = Time.realtimeSinceStartupAsDouble;
+                flushAt = previousTime + .5;
+                log.Event(previousTime, "record_started");
+            }
+            catch
+            {
+                Active = false;
+                log.Dispose();
+                log = null;
+                throw;
+            }
             Status = "記録中";
             return TrialId;
         }
@@ -229,7 +243,7 @@ namespace WheelchairSonification.Runtime
             if (!Active || Selection.phase != StudyPhase.Training)
                 throw new InvalidOperationException("訓練記録中に使います。");
             TrainingEnded = true;
-            Output.Stop();
+            Output?.Stop();
             log.Event(Time.realtimeSinceStartupAsDouble, "training_feedback_ended");
         }
 
@@ -238,7 +252,7 @@ namespace WheelchairSonification.Runtime
             if (!Active)
                 return;
             Active = false;
-            Output.Stop();
+            Output?.Stop();
             string path = log.DirectoryPath;
             try
             {

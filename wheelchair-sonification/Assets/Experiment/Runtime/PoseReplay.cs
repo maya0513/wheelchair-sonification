@@ -37,7 +37,7 @@ namespace WheelchairSonification.Runtime
             var ends = File.ReadLines(Path.Combine(directory, "events.csv"))
                 .Skip(1)
                 .Select(RecordedPoseSource.Csv)
-                .Where(r => r[1] == "training_feedback_ended")
+                .Where(r => r.Count > 1 && r[1] == "training_feedback_ended")
                 .ToArray();
             double end =
                 ends.Length > 0
@@ -84,16 +84,24 @@ namespace WheelchairSonification.Runtime
                 if (count < originals.Length)
                 {
                     var r = originals[count];
-                    match &=
-                        r[1].Equals(s.valid.ToString(), StringComparison.OrdinalIgnoreCase)
-                        && r[9].Equals(f.enabled.ToString(), StringComparison.OrdinalIgnoreCase);
-                    if (s.valid)
+                    if (r.Count <= 9)
+                        match = false;
+                    else
+                    {
                         match &=
-                            Near(r[3], s.leftRps)
-                            && Near(r[4], s.rightRps)
-                            && Near(r[5], f.left.filteredRps)
-                            && Near(r[6], f.right.filteredRps);
-                    match &= Near(r[7], f.left.normalized) && Near(r[8], f.right.normalized);
+                            r[1].Equals(s.valid.ToString(), StringComparison.OrdinalIgnoreCase)
+                            && r[9].Equals(
+                                f.enabled.ToString(),
+                                StringComparison.OrdinalIgnoreCase
+                            );
+                        if (s.valid)
+                            match &=
+                                Near(r[3], s.leftRps)
+                                && Near(r[4], s.rightRps)
+                                && Near(r[5], f.left.filteredRps)
+                                && Near(r[6], f.right.filteredRps);
+                        match &= Near(r[7], f.left.normalized) && Near(r[8], f.right.normalized);
+                    }
                 }
                 count++;
             }

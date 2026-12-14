@@ -188,6 +188,8 @@ namespace WheelchairSonification.Runtime
 
         public void Complete(double time, bool trialComplete, string reason)
         {
+            if (closed)
+                return;
             Event(time, trialComplete ? "record_closed" : "record_interrupted", reason);
             Flush();
             Dispose();
@@ -206,11 +208,20 @@ namespace WheelchairSonification.Runtime
             if (closed)
                 return;
             closed = true;
-            poses?.Dispose();
-            speeds?.Dispose();
-            events?.Dispose();
-            diagnostics?.Dispose();
-            EyeLog?.Dispose();
+            // One failing writer must not keep the others (and the eye log)
+            // from closing.
+            foreach (var writer in new IDisposable[] { poses, speeds, events, diagnostics, EyeLog })
+            {
+                try
+                {
+                    writer?.Dispose();
+                }
+                catch
+                {
+                    // The original failure is reported by the caller path;
+                    // closing the remaining files takes priority here.
+                }
+            }
         }
     }
 }

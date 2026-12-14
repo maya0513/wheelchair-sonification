@@ -92,6 +92,52 @@ namespace WheelchairSonification.Tests
         }
 
         [Test]
+        public void LoadLatestRejectsBrokenRecord()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try
+            {
+                var record = new CourseSetupRecord
+                {
+                    cos = 0,
+                    sin = 0,
+                    tx = double.NaN,
+                    residualsM = new[] { .001, .002 },
+                    markers = CourseDefinition
+                        .Default()
+                        .Select(m => new CourseMarkerPoint
+                        {
+                            id = m.id,
+                            fieldX = m.fieldX,
+                            fieldZ = m.fieldZ,
+                            trackingX = m.fieldX,
+                            trackingZ = m.fieldZ,
+                        })
+                        .ToArray(),
+                };
+                File.WriteAllText(
+                    Path.Combine(root, CourseSetupRecord.LatestFileName),
+                    JsonUtility.ToJson(record)
+                );
+                Assert.That(CourseSetupRecord.LoadLatest(root), Is.Null);
+
+                record.cos = 1;
+                record.tx = 0;
+                record.residualsM = new[] { .001, .002, .0015 };
+                File.WriteAllText(
+                    Path.Combine(root, CourseSetupRecord.LatestFileName),
+                    JsonUtility.ToJson(record)
+                );
+                Assert.That(CourseSetupRecord.LoadLatest(root), Is.Not.Null);
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
+        [Test]
         public void CourseScreensAppearInPreviews()
         {
             Assert.That(PreparationWorkflow.Preview("CourseReady").title, Is.EqualTo("コース設定"));

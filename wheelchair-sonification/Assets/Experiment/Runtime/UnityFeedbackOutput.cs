@@ -10,6 +10,7 @@ namespace WheelchairSonification.Runtime
         {
             public BilateralFeedback value;
             public double volume;
+            public double fadeSeconds = .02;
         }
 
         volatile AudioState state = new AudioState();
@@ -17,6 +18,7 @@ namespace WheelchairSonification.Runtime
         IFeedbackGauge gauge;
         int sampleRate = 48000;
         public float Volume { get; set; } = .1f;
+        public double FadeSeconds { get; set; } = .02;
         public BilateralFeedback Last { get; private set; }
 
         public void BindGauge(IFeedbackGauge value)
@@ -50,7 +52,12 @@ namespace WheelchairSonification.Runtime
         public void Apply(BilateralFeedback value)
         {
             Last = value;
-            state = new AudioState { value = value, volume = Volume };
+            state = new AudioState
+            {
+                value = value,
+                volume = Volume,
+                fadeSeconds = FadeSeconds,
+            };
             bool visible = value.enabled && value.valid && value.group == StudyGroup.Visual;
             gauge?.SetValues(
                 visible ? value.left.normalized : 0,
@@ -64,7 +71,7 @@ namespace WheelchairSonification.Runtime
         void OnAudioFilterRead(float[] data, int channels)
         {
             var s = state;
-            generator.Render(data, channels, sampleRate, s.value, s.volume);
+            generator.Render(data, channels, sampleRate, s.value, s.volume, s.fadeSeconds);
         }
 
         void OnDisable()

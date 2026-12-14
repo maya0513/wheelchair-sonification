@@ -58,6 +58,8 @@ namespace WheelchairSonification.Runtime
             if (
                 calibration?.Complete != true
                 || body?.valid != true
+                || !TrackingGeometry.Finite(body.position)
+                || !TrackingGeometry.Finite(body.rotation)
                 || !TrackingGeometry.Finite(headPosition)
                 || !TrackingGeometry.Finite(headRotation)
             )

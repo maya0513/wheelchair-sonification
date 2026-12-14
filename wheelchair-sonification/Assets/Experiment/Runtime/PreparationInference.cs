@@ -189,7 +189,13 @@ namespace WheelchairSonification.Runtime
         }
 
         static IEnumerable<TrackerPose> Valid(IReadOnlyList<PoseFrame> frames, string key) =>
-            frames.Select(f => f.Find(key)).Where(p => p?.valid == true);
+            frames
+                .Select(f => f.Find(key))
+                .Where(p =>
+                    p?.valid == true
+                    && TrackingGeometry.Finite(p.position)
+                    && TrackingGeometry.Finite(p.rotation)
+                );
 
         static double BodySpread(TrackerPose[] poses) =>
             poses.Max(p => Quaternion.Angle(poses[0].rotation, p.rotation));

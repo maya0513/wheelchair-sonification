@@ -109,7 +109,7 @@ namespace WheelchairSonification.Editor
                         l = r = 0;
                     var value = engine.Update(t, l, r, valid, StudyGroup.Auditory, true);
                     var block = new float[960];
-                    generator.Render(block, 2, rate, value, .1);
+                    generator.Render(block, 2, rate, value, .1, settings.fadeSeconds);
                     Array.Copy(block, 0, data, frame * 960, 960);
                 }
                 for (int i = 0; i < data.Length; i++)

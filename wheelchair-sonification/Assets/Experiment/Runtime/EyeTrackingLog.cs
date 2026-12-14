@@ -141,8 +141,22 @@ namespace WheelchairSonification.Runtime
 
         public void Dispose()
         {
-            eyes?.Dispose();
-            display?.Dispose();
+            try
+            {
+                SaveSummary();
+            }
+            catch
+            {
+                // Keep closing the CSV writers even if the summary fails.
+            }
+            try
+            {
+                eyes?.Dispose();
+            }
+            finally
+            {
+                display?.Dispose();
+            }
         }
     }
 }

@@ -52,7 +52,7 @@ namespace WheelchairSonification.Core
                     && double.IsFinite(maximumGapSeconds)
                     && rangeRps > startRps
                     && startRps > stopRps
-                    && stopRps >= 0
+                    && stopRps > 0
                     && smoothingSeconds > 0
                     && lowHz > 0
                     && highHz > lowHz
