@@ -70,7 +70,7 @@ A／Xでメニュー、B／Yでパネルを正面へ再配置します。動作�
 
 PCの初期保存先は `~/WheelchairSonificationData/`。USB用ZIPはHMDの `Download/WheelchairSonificationExports/` に出します。実名は入力しません。[保存先と回収手順](operations/4_records.md)
 
-現地の外部回線は不要で、PCのホットスポットに接続して使います。PCでUnity・VIVE Hubを常時実行する必要はありません。**対応するAPKとコンソールを一緒に更新してください。** [導入方法](operations/1_setup.md)
+現地の外部回線は不要で、PCとゴーグルを同じWi-Fiに接続して使います。PCでUnity・VIVE Hubを常時実行する必要はありません。**対応するAPKとコンソールを一緒に更新してください。** [導入方法](operations/1_setup.md)
 
 ## 確認できている範囲
 
