@@ -144,7 +144,7 @@ export function createConsoleServer(
 ) {
   const now = options.now || Date.now;
   const port = options.port ?? consolePort;
-  const directory = options.dataDirectory || join(homedir(), 'WheelchairSonificationData');
+  const directory = options.dataDirectory || join(homedir(), 'Documents', 'wheelchair-sonification-data');
   const candidates = new Map<string, Candidate>();
   const csrf = randomBytes(32).toString('hex');
   const browserToken = randomBytes(32).toString('hex');

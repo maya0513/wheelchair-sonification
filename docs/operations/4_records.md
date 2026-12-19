@@ -8,7 +8,7 @@
 
 | 場所 | 内容・確認方法 |
 |---|---|
-| PC：`~/WheelchairSonificationData/` | 初期回収先。画面に実際の絶対パスを表示する。回収ZIP、SHA-256、`archives.json`、来訪ごとの`operator.json` |
+| PC：`~/Documents/wheelchair-sonification-data/` | 初期回収先。画面に実際の絶対パスを表示する。回収ZIP、SHA-256、`archives.json`、来訪ごとの`operator.json` |
 | HMD：`Application.persistentDataPath/ResearchSessions/<trial-id>/` | 研究試行の元データ。位置姿勢・速度・視線・表示・設定・校正など |
 | HMD：`Application.persistentDataPath/DeviceChecks/<check-id>/` | 案内付きチェック。研究試行と分けて保存 |
 | HMD：`Download/WheelchairSonificationExports/` | アプリから書き出すUSB回収用ZIP |
