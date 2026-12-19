@@ -103,7 +103,11 @@ namespace WheelchairSonification.Runtime
         public string Mode { get; private set; } = "";
         public bool IsFreeSession => Mode == "free";
         public bool Selecting => Stage.EndsWith("Menu", StringComparison.Ordinal);
-        public bool ShowLabels => Stage == "Candidate" || Stage == "Manual";
+        public bool ShowLabels =>
+            Stage == "Candidate"
+            || Stage == "Manual"
+            || Stage == "CourseReady"
+            || Stage.StartsWith("CourseMark", StringComparison.Ordinal);
         public bool Presenting => Stage == "Visual" || Stage == "Audio";
         public bool TrackedStill => SnapshotStill();
         public bool CanConfirmStopped =>
@@ -146,6 +150,7 @@ namespace WheelchairSonification.Runtime
         string courseDefinitionSource = "",
             courseSummary = "";
         bool courseArmed,
+            courseStill,
             courseReady;
         Vector3? courseEntryPosition;
         string[] proposed = new string[5];
@@ -517,6 +522,7 @@ namespace WheelchairSonification.Runtime
                 courseDefinition = CourseDefinition.Load(root(), out courseDefinitionSource);
                 courseWindow.Clear();
                 courseArmed = false;
+                courseStill = false;
                 courseEntryPosition = null;
             }
             scope = requestedScope;
@@ -800,7 +806,7 @@ namespace WheelchairSonification.Runtime
                 }
                 if (Stage == "CourseMark1" || Stage == "CourseMark2" || Stage == "CourseMark3")
                 {
-                    TickCourseMark(stable);
+                    TickCourseMark();
                     return;
                 }
                 if (Stage == "Visual" || Stage == "Audio")
@@ -894,44 +900,54 @@ namespace WheelchairSonification.Runtime
             }
         }
 
-        void TickCourseMark(bool stable)
+        void TickCourseMark()
         {
             int index = Stage == "CourseMark1" ? 0 : Stage == "CourseMark2" ? 1 : 2;
             var pose = frame.Find(wizard.Calibration.roles[4].key);
-            if (pose?.valid == true)
-            {
-                if (courseEntryPosition == null)
-                    courseEntryPosition = pose.position;
-                if (
-                    !courseArmed
-                    && Vector3.Distance(pose.position, courseEntryPosition.Value) >= .3f
-                )
-                    courseArmed = true;
-            }
-            if (!stable || pose?.valid != true)
+            if (pose?.valid != true)
             {
                 courseWindow.Clear();
+                courseStill = false;
                 return;
             }
+            if (courseEntryPosition == null)
+                courseEntryPosition = pose.position;
+            if (
+                !courseArmed
+                && Vector3.Distance(pose.position, courseEntryPosition.Value) >= .3f
+            )
+                courseArmed = true;
+            if (!courseArmed)
+            {
+                courseWindow.Clear();
+                courseStill = false;
+                return;
+            }
+            // Judge stillness from the chassis tracker's own positions over
+            // the window, not from per-frame speed: real trackers jitter by
+            // millimetres each frame, and the wheel trackers left on the
+            // chair must not block the capture. The 2 cm radius also bounds
+            // how much slow drift can be averaged into the marker position.
             courseWindow.Add((now, pose.position));
             courseWindow.RemoveAll(p => now - p.time > Settings.stillSeconds);
-            if (!courseArmed || !StillLongEnough() || courseWindow.Count < 10)
+            if (courseWindow.Count < 10)
+            {
+                courseStill = false;
                 return;
+            }
             Vector2 mean = Vector2.zero;
             foreach (var p in courseWindow)
                 mean += new Vector2(p.position.x, p.position.z);
             mean /= courseWindow.Count;
-            // Slow drift under the still-speed threshold must not be averaged
-            // into the marker position; wait until the window is tight.
-            if (
-                courseWindow.Any(p =>
-                    Vector2.Distance(new Vector2(p.position.x, p.position.z), mean) > .02f
-                )
-            )
+            courseStill = !courseWindow.Any(p =>
+                Vector2.Distance(new Vector2(p.position.x, p.position.z), mean) > .02f
+            );
+            if (!courseStill || now - courseWindow[0].time < Settings.stillSeconds * .9)
                 return;
             courseTracking[index] = mean;
             courseWindow.Clear();
             courseArmed = false;
+            courseStill = false;
             courseEntryPosition = null;
             log?.Action(now, "courseMarker", CourseDefinition.MarkerIds[index]);
             if (index < 2)
@@ -1003,12 +1019,9 @@ namespace WheelchairSonification.Runtime
                 + "・M2 "
                 + Cm(record.residualsM[1])
                 + "・M3 "
-                + Cm(record.residualsM[2])
-                + "（最大 "
-                + Cm(record.residualsM.Max())
-                + "）";
+                + Cm(record.residualsM[2]);
             if (record.previousDriftRmsM >= 0)
-                text += "\n前回の設定のまま測った場合のずれ " + Cm(record.previousDriftRmsM) + "（RMS）";
+                text += "\n前回とのずれ " + Cm(record.previousDriftRmsM) + "（RMS）";
             return text;
         }
 
@@ -1493,7 +1506,7 @@ namespace WheelchairSonification.Runtime
                     return (
                         "コース設定",
                         "車体トラッカーを外して、スタート地点へ持って行きます",
-                        "登録・校正は変更されません。マーカーでは、トラッカー底面の中心をマーカーの中心に合わせ、平らに置きます。",
+                        "登録・校正は変わりません。底面中心をマーカー中心に合わせ、平らに置きます。",
                         next
                     );
                 case "CourseMark1":
@@ -1503,15 +1516,17 @@ namespace WheelchairSonification.Runtime
                     var chassisPose = frame?.Find(wizard.Calibration.roles[4].key);
                     string markDetail =
                         chassisPose?.valid != true
-                            ? "車体トラッカーが見えていません。手に持っているか確認してください。"
+                            ? "車体トラッカーが見えていません。"
                             : !courseArmed
-                                ? "トラッカーを持ち上げて、マーカーへ移動してください。"
-                                : courseWindow.Count > 0
-                                    ? "静止を検出しています。そのまま止めてください。"
-                                    : "マーカーに置いたら、そのまま止めてください。静止すると自動で記録します。";
+                                ? "車体トラッカーを持って移動してください。"
+                                : courseStill
+                                    ? "静止を検出中。そのまま止めてください。"
+                                    : "マーカーに平らに置いて、止めてください。";
                     return (
                         "コース設定 " + (markIndex + 1) + "／3",
-                        CourseDefinition.MarkerNames[markIndex] + "のマーカーに置いてください",
+                        "車体トラッカーを"
+                            + CourseDefinition.MarkerNames[markIndex]
+                            + "に置いてください",
                         markDetail,
                         Array.Empty<PreparationAction>()
                     );
@@ -1832,7 +1847,7 @@ namespace WheelchairSonification.Runtime
             {
                 workflow.courseReady = true;
                 workflow.courseSummary =
-                    "残差 M1 0.4 cm・M2 0.7 cm・M3 0.5 cm（最大 0.7 cm）\n前回の設定のまま測った場合のずれ 3.2 cm（RMS）";
+                    "残差 M1 0.4 cm・M2 0.7 cm・M3 0.5 cm\n前回とのずれ 3.2 cm（RMS）";
             }
             return workflow.Snapshot();
         }

@@ -51,10 +51,10 @@ namespace WheelchairSonification.XR
                 2 * 1.4f * Mathf.Tan(18 * Mathf.Deg2Rad) / 1000
             );
             XrUi.Fill(panel, XrUi.Paper);
-            title = XrUi.Text(panel, "Heading", "準備とチェック", 40, 12, 920, 95, 56);
-            instruction = XrUi.Text(panel, "Instruction", "", 40, 252, 920, 98, 48);
-            detail = XrUi.Text(panel, "Detail", "", 40, 350, 920, 60, 36);
-            connection = XrUi.Text(panel, "Connection", "", 40, 638, 700, 54, 34);
+            title = XrUi.Text(panel, "Heading", "準備とチェック", 40, 4, 920, 86, 56);
+            instruction = XrUi.Text(panel, "Instruction", "", 40, 222, 920, 144, 48);
+            detail = XrUi.Text(panel, "Detail", "", 40, 370, 920, 108, 36);
+            connection = XrUi.Text(panel, "Connection", "", 40, 644, 700, 50, 32);
             for (int i = 0; i < 5; i++)
             {
                 int slot = i;
@@ -64,18 +64,18 @@ namespace WheelchairSonification.XR
                     panel,
                     "Preparation entry " + i,
                     column == 0 ? 40 : column == 1 ? 376 : 672,
-                    i < 3 ? 112 : 182,
+                    i < 3 ? 96 : 158,
                     width,
-                    62
+                    56
                 );
-                b.GetComponentInChildren<TMP_Text>().fontSize = 36;
+                b.GetComponentInChildren<TMP_Text>().fontSize = 34;
                 b.GetComponentInChildren<TMP_Text>().rectTransform.anchoredPosition = new Vector2(
                     10,
                     0
                 );
                 b.GetComponentInChildren<TMP_Text>().rectTransform.sizeDelta = new Vector2(
                     width - 20,
-                    62
+                    56
                 );
                 b.onClick.AddListener(() => Send(host.Preparation.View.entries[slot].id));
                 entries.Add(b);
@@ -87,8 +87,8 @@ namespace WheelchairSonification.XR
                 b.onClick.AddListener(() => RunAction(slot));
                 buttons.Add(b);
             }
-            cancel = Button(panel, "Cancel", 760, 638, 200, 54);
-            cancel.GetComponentInChildren<TMP_Text>().fontSize = 36;
+            cancel = Button(panel, "Cancel", 760, 644, 200, 50);
+            cancel.GetComponentInChildren<TMP_Text>().fontSize = 32;
             cancel.GetComponentInChildren<TMP_Text>().text = "中断";
             cancel.onClick.AddListener(() => Send("cancel"));
             footer = XrUi.Canvas(
@@ -122,7 +122,7 @@ namespace WheelchairSonification.XR
             colors.pressedColor = new Color(.6f, .75f, 1);
             colors.fadeDuration = 0;
             b.colors = colors;
-            var label = XrUi.Text(rect, "Label", "", 24, 0, width - 48, height, 48);
+            var label = XrUi.Text(rect, "Label", "", 24, 0, width - 48, height, 44);
             label.color = Color.white;
             label.alignment = TextAlignmentOptions.Center;
             return b;
@@ -295,9 +295,15 @@ namespace WheelchairSonification.XR
                 contentKey = key;
                 title.text = state.title;
                 instruction.text = state.instruction;
+                instruction.fontSize =
+                    state.instruction.Length > 38 ? 36
+                    : state.instruction.Length > 19 ? 40
+                    : 48;
                 bool grid = state.actions.Length > 2;
-                instruction.rectTransform.sizeDelta = new Vector2(920, grid ? 76 : 98);
-                detail.gameObject.SetActive(!grid);
+                instruction.rectTransform.anchoredPosition = new Vector2(40, -222);
+                instruction.rectTransform.sizeDelta = new Vector2(920, grid ? 72 : 144);
+                detail.rectTransform.anchoredPosition = new Vector2(40, grid ? -298 : -370);
+                detail.rectTransform.sizeDelta = new Vector2(920, grid ? 54 : 108);
                 detail.text =
                     !string.IsNullOrEmpty(state.problem) && state.stage != "Paused" ? state.problem
                     : !string.IsNullOrEmpty(localProblem) ? localProblem
@@ -309,11 +315,11 @@ namespace WheelchairSonification.XR
                     {
                         var rect = (RectTransform)buttons[i].transform;
                         rect.anchoredPosition = grid
-                            ? new Vector2(40 + i % 2 * 476, -(304 + i / 2 * 96))
-                            : new Vector2(40, -(414 + i * 96));
-                        rect.sizeDelta = new Vector2(grid ? 444 : 920, 88);
+                            ? new Vector2(40 + i % 2 * 476, -(360 + i / 2 * 80))
+                            : new Vector2(40, -(486 + i * 80));
+                        rect.sizeDelta = new Vector2(grid ? 444 : 920, 72);
                         var labelRect = buttons[i].GetComponentInChildren<TMP_Text>().rectTransform;
-                        labelRect.sizeDelta = new Vector2((grid ? 444 : 920) - 48, 88);
+                        labelRect.sizeDelta = new Vector2((grid ? 444 : 920) - 48, 72);
                         buttons[i].GetComponentInChildren<TMP_Text>().text = state.actions[i].label;
                         buttons[i].targetGraphic.color =
                             i == 0 ? XrUi.Blue : new Color(.9f, .93f, .97f);

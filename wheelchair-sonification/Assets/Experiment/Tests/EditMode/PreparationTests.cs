@@ -722,6 +722,37 @@ namespace WheelchairSonification.Tests
         }
 
         [Test]
+        public void CourseSetupCapturesDespiteTrackerJitterAndWheelMovement()
+        {
+            Calibrate();
+            workflow.Execute("course");
+            workflow.Execute("next");
+            var start = new Vector3(.07f, .85f, -.15f);
+            var target = new Vector3(1.2f, .1f, .4f);
+            HoldCourse(.6, start, target);
+            // Slow drift must not be captured as a marker position.
+            HoldCourse(3, target, target + new Vector3(.09f, 0, 0));
+            Assert.That(workflow.Stage, Is.EqualTo("CourseMark1"));
+            // Millimetre jitter on the chassis tracker and movement of the
+            // wheel trackers left on the chair must not block the capture.
+            var rest = target + new Vector3(.09f, 0, 0);
+            for (int i = 0; i < 120; i++)
+            {
+                time += .025;
+                var jitter = new Vector3(
+                    i % 2 == 0 ? .008f : -.008f,
+                    i % 3 == 0 ? .006f : -.004f,
+                    i % 2 == 0 ? -.007f : .007f
+                );
+                var frame = CourseFrame(time, rest + jitter);
+                frame.Find("fixture-2").position += new Vector3(0, .01f * (i % 5), 0);
+                frame.Find("fixture-3").rotation = Quaternion.Euler(i * 3, 0, 0);
+                workflow.Tick(frame, time, true, new FeedbackSettings(), .1f);
+            }
+            Assert.That(workflow.Stage, Is.EqualTo("CourseMark2"));
+        }
+
+        [Test]
         public void RegisteredStillnessIgnoresWristsButRequiresEveryCriticalDevice()
         {
             Calibrate();
