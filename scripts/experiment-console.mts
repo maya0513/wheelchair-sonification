@@ -16,8 +16,12 @@ import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { networkInterfaces, homedir } from 'node:os';
+import { createSocket } from 'node:dgram';
 
 export const consolePort = 8765;
+export const discoveryPort = 8766;
+export const discoveryQueryMagic = 'wheelchair-sonification/discover/1';
+export const discoveryReplyMagic = 'wheelchair-sonification/console/1';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const publicDirectory = join(here, 'console');
@@ -26,31 +30,102 @@ const equal = (a: string, b: string) =>
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 const local = (address?: string) =>
   address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
-export function accessPointAddresses() {
+export function isPrivateV4(address: string) {
+  const parts = address.split('.');
+  if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) return false;
+  const [a, b] = parts.map(Number);
+  if (parts.some((part) => Number(part) > 255)) return false;
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+type WifiEntry = {
+  type: string;
+  state: string;
+  mode: string;
+  addresses: { family: string; internal: boolean; address: string }[];
+};
+
+// Device traffic is accepted on Wi-Fi interfaces only: the lab access point
+// (infrastructure mode) or the PC hotspot (ap mode). Private IPv4 only, so a
+// public address is never exposed even if the interface has one.
+export function wifiListenAddresses(entries: WifiEntry[]) {
+  const addresses: string[] = [];
+  for (const entry of entries) {
+    if (entry.type !== 'wifi' || entry.state !== 'connected') continue;
+    if (entry.mode !== 'ap' && entry.mode !== 'infrastructure') continue;
+    for (const item of entry.addresses)
+      if (item.family === 'IPv4' && !item.internal && isPrivateV4(item.address))
+        addresses.push(item.address);
+  }
+  return [...new Set(addresses)];
+}
+
+export function wifiAddresses() {
   const query = spawnSync('nmcli', ['-t', '-f', 'DEVICE,TYPE,STATE', 'device', 'status'], {
     encoding: 'utf8',
     shell: false,
   });
-  const addresses: string[] = [];
-  if (query.status !== 0) return addresses;
+  if (query.status !== 0) return [];
+  const entries: WifiEntry[] = [];
   for (const line of query.stdout.split('\n')) {
     const [device, type, state] = line.split(':');
     if (type !== 'wifi' || state !== 'connected') continue;
-    const mode = spawnSync('nmcli', ['-g', 'GENERAL.CONNECTION', 'device', 'show', device], {
+    const connection = spawnSync('nmcli', ['-g', 'GENERAL.CONNECTION', 'device', 'show', device], {
       encoding: 'utf8',
       shell: false,
     });
-    if (mode.status !== 0 || !mode.stdout.trim()) continue;
+    if (connection.status !== 0 || !connection.stdout.trim()) continue;
     const detail = spawnSync(
       'nmcli',
-      ['-g', '802-11-wireless.mode', 'connection', 'show', mode.stdout.trim()],
+      ['-g', '802-11-wireless.mode', 'connection', 'show', connection.stdout.trim()],
       { encoding: 'utf8', shell: false },
     );
-    if (detail.status !== 0 || detail.stdout.trim() !== 'ap') continue;
-    for (const item of networkInterfaces()[device] || [])
-      if (item.family === 'IPv4' && !item.internal) addresses.push(item.address);
+    if (detail.status !== 0) continue;
+    entries.push({
+      type,
+      state,
+      mode: detail.stdout.trim(),
+      addresses: networkInterfaces()[device] || [],
+    });
   }
-  return addresses;
+  return wifiListenAddresses(entries);
+}
+
+// Discovery only tells the headset where the console is. No command is ever
+// accepted over UDP, and pairing approval still gates the HTTP channel.
+export function discoveryReply(message: string, port = consolePort) {
+  const match = new RegExp('^' + discoveryQueryMagic + ' ([a-f0-9]{16})$').exec(message.trim());
+  if (!match) return null;
+  return discoveryReplyMagic + ' ' + match[1] + ' ' + port;
+}
+
+export function createDiscoveryResponder(
+  options: { port?: number; consolePort?: number; now?: () => number } = {},
+) {
+  const port = options.port ?? discoveryPort;
+  const now = options.now || Date.now;
+  const socket = createSocket('udp4');
+  const lastReply = new Map<string, number>();
+  socket.on('message', (data, remote) => {
+    const reply = discoveryReply(data.toString('utf8'), options.consolePort ?? consolePort);
+    if (!reply) return;
+    const previous = lastReply.get(remote.address) || 0;
+    if (now() - previous < 250) return;
+    lastReply.set(remote.address, now());
+    socket.send(reply, remote.port, remote.address);
+  });
+  return {
+    listen: async () => {
+      await new Promise<void>((accept, reject) => {
+        socket.once('error', reject);
+        socket.bind(port, '0.0.0.0', accept);
+      });
+      return socket.address();
+    },
+    close: async () => {
+      await new Promise<void>((accept) => socket.close(() => accept()));
+    },
+  };
 }
 
 type Candidate = { deviceId: string; codeHash: string; name: string; seen: number; token?: string };
@@ -473,13 +548,15 @@ export function createConsoleServer(
 export async function startConsole() {
   const app = createConsoleServer();
   await app.listen();
-  const aps = accessPointAddresses();
-  for (const address of aps) await app.listen(address);
+  const addresses = wifiAddresses();
+  for (const address of addresses) await app.listen(address);
+  const discovery = createDiscoveryResponder();
+  await discovery.listen();
   console.log('実施者用画面: http://127.0.0.1:' + consolePort + '/');
   console.log(
-    aps.length
-      ? '接続済みホットスポット内だけで機器通信を受け付けます。'
-      : 'ホットスポットは未接続です。Wi-Fi設定で有効にした後、このコマンドを起動し直してください。設定は変更していません。',
+    addresses.length
+      ? '同じWi-Fi内の機器通信を受け付けます（' + addresses.join(', ') + '）。'
+      : 'Wi-Fiに接続されていません。研究室Wi-Fi（またはホットスポット）に接続した後、このコマンドを起動し直してください。設定は変更していません。',
   );
   if (process.env.WHEELCHAIR_NO_BROWSER !== '1')
     spawn(
@@ -490,6 +567,7 @@ export async function startConsole() {
       { stdio: 'ignore', detached: true },
     ).unref();
   const stop = async () => {
+    await discovery.close();
     await app.close();
     process.exitCode = 0;
   };

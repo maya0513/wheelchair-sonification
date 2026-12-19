@@ -4,7 +4,13 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { createConsoleServer } from './experiment-console.mts';
+import {
+  createConsoleServer,
+  createDiscoveryResponder,
+  discoveryReply,
+  wifiListenAddresses,
+} from './experiment-console.mts';
+import { createSocket } from 'node:dgram';
 
 async function fixture(t: any) {
   const directory = mkdtempSync(join(tmpdir(), 'wheelchair-console-'));
@@ -261,4 +267,53 @@ test('preparation commands share the authenticated channel and cancellation take
   const reply = await exchange();
   assert.equal(reply.command.action, 'prep.cancel');
   assert.equal(reply.schema, 3);
+});
+
+test('wifi listen addresses cover lab wifi and hotspot but stay private', () => {
+  const entry = (mode: string, addresses: string[], type = 'wifi', state = 'connected') => ({
+    type,
+    state,
+    mode,
+    addresses: addresses.map((address) => ({ family: 'IPv4', internal: false, address })),
+  });
+  assert.deepEqual(
+    wifiListenAddresses([
+      entry('infrastructure', ['192.168.11.5']),
+      entry('ap', ['10.42.0.1']),
+      entry('infrastructure', ['203.0.113.9']),
+      entry('infrastructure', ['172.20.1.2'], 'ethernet'),
+      entry('infrastructure', ['192.168.11.6'], 'wifi', 'disconnected'),
+      entry('adhoc', ['192.168.11.7']),
+    ]),
+    ['192.168.11.5', '10.42.0.1'],
+  );
+});
+
+test('discovery replies only to well-formed queries and echoes the nonce', () => {
+  assert.equal(
+    discoveryReply('wheelchair-sonification/discover/1 0123456789abcdef'),
+    'wheelchair-sonification/console/1 0123456789abcdef 8765',
+  );
+  assert.equal(discoveryReply('wheelchair-sonification/discover/1 xyz'), null);
+  assert.equal(discoveryReply('wheelchair-sonification/discover/2 0123456789abcdef'), null);
+  assert.equal(discoveryReply('start'), null);
+});
+
+test('discovery responder answers a broadcast-style query by unicast', async (t) => {
+  const responder = createDiscoveryResponder({ port: 0 });
+  const address: any = await responder.listen();
+  t.after(() => responder.close());
+  const client = createSocket('udp4');
+  t.after(() => client.close());
+  const reply = new Promise<string>((accept, reject) => {
+    client.once('message', (data) => accept(data.toString('utf8')));
+    client.once('error', reject);
+    setTimeout(() => reject(new Error('discovery timeout')), 3000);
+  });
+  client.send(
+    'wheelchair-sonification/discover/1 0123456789abcdef',
+    address.port,
+    '127.0.0.1',
+  );
+  assert.equal(await reply, 'wheelchair-sonification/console/1 0123456789abcdef 8765');
 });

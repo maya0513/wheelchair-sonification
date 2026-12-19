@@ -18,9 +18,12 @@ namespace WheelchairSonification.Runtime
         public string EndpointOverride { get; set; }
         private string deviceId,
             token,
-            endpoint;
+            endpoint,
+            discovered;
         private bool active,
             uploading;
+        private int failures;
+        private double lastDiscovery;
 
         [Serializable]
         private sealed class Hello
@@ -72,7 +75,32 @@ namespace WheelchairSonification.Runtime
             OperatorResult lastResult = null;
             while (active)
             {
-                string next = EndpointOverride ?? AndroidLanGateway.Endpoint();
+                if (
+                    EndpointOverride == null
+                    && (
+                        failures >= 2
+                        || discovered == null
+                            && Time.realtimeSinceStartupAsDouble - lastDiscovery > 5
+                    )
+                )
+                {
+                    lastDiscovery = Time.realtimeSinceStartupAsDouble;
+                    var search = ConsoleDiscovery.DiscoverAsync(
+                        AndroidLanGateway.WifiBroadcastAddresses()
+                    );
+                    while (!search.IsCompleted)
+                        yield return null;
+                    discovered =
+                        search.Status == System.Threading.Tasks.TaskStatus.RanToCompletion
+                            ? search.Result
+                            : null;
+                    failures = 0;
+                }
+                string next = ConsoleDiscovery.ChooseEndpoint(
+                    EndpointOverride,
+                    discovered,
+                    AndroidLanGateway.Endpoint()
+                );
                 if (next != endpoint)
                 {
                     endpoint = next;
@@ -80,7 +108,7 @@ namespace WheelchairSonification.Runtime
                 }
                 if (endpoint == null)
                 {
-                    Status = "PCのホットスポットへ接続してください。";
+                    Status = "研究室Wi-Fiへ接続し、PCコンソールを起動してください。";
                     yield return new WaitForSecondsRealtime(.5f);
                     continue;
                 }
@@ -109,6 +137,7 @@ namespace WheelchairSonification.Runtime
                     yield return request.SendWebRequest();
                     if (request.result == UnityWebRequest.Result.Success)
                     {
+                        failures = 0;
                         Reply reply = null;
                         try
                         {
@@ -148,6 +177,10 @@ namespace WheelchairSonification.Runtime
                     }
                     else
                     {
+                        // No HTTP response at all: the console may have moved
+                        // to another address, so search again after a retry.
+                        if (request.responseCode == 0)
+                            failures++;
                         Status =
                             request.responseCode == 409
                                 ? "PCとアプリの通信形式が異なります。同じ版のコンソールを使ってください。"
