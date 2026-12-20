@@ -1,6 +1,3 @@
-[settings]
-lockfile = true
-
 [tools]
 just = "latest"
 node = "lts"
@@ -8,5 +5,5 @@ python = "latest"
 uv = "latest"
 typst = "latest"
 "npm:skills" = "latest"
-# ロックしたPyYAML 6.0.3にPython 3.15用wheelが含まれないため、このツールだけ3.14を使う。
+# PyYAML 6.0.3にPython 3.15用wheelが含まれないため、このツールだけ3.14を使う。
 "pypi:mcpforunityserver" = { version = "latest", python = "3.14" }
