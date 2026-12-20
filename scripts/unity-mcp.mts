@@ -124,7 +124,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       execFileSync('mise', ['ls', '--current', '--json'], { encoding: 'utf8' }),
     );
     const server = tools['pypi:mcpforunityserver']?.[0];
-    if (!server?.installed) throw new Error('先にmise install --lockedを実行してください。');
+    if (!server?.installed) throw new Error('先にmise installを実行してください。');
     const root = fileURLToPath(new URL('..', import.meta.url));
     const changed = syncUnityPackage(root, server.version);
     console.log(

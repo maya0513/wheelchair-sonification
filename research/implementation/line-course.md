@@ -67,7 +67,7 @@ HMDを再起動したら、その来訪の変換は取り直す。再起動後�
 解析は`scripts/line-deviation.mts`で行う。
 
 ```sh
-mise exec --locked -- node scripts/line-deviation.mts \
+mise exec -- node scripts/line-deviation.mts \
   --reference <基準線.csv> --course-setup <コース設定のcourse.json> \
   --trial-poses <試行のposes.csv> [--trial-speeds <試行のspeeds.csv>] \
   [--trial-offset] [--out-prefix <出力先>]
