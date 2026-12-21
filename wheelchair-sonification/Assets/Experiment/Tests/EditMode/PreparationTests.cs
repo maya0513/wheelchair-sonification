@@ -871,6 +871,81 @@ namespace WheelchairSonification.Tests
             Assert.That(workflow.View.courseReady, Is.False);
         }
 
+        void RunCourseSetup(params Vector3[] targets)
+        {
+            workflow.Execute("course");
+            workflow.Execute("next");
+            var current = new Vector3(.07f, .85f, -.15f);
+            foreach (var target in targets)
+            {
+                HoldCourse(.6, current, target);
+                HoldCourse(2.6, target, target);
+                current = target;
+            }
+            Assert.That(
+                workflow.Stage,
+                Is.EqualTo("Result"),
+                workflow.View.problem + workflow.View.technicalProblem
+            );
+        }
+
+        [Test]
+        public void CourseSetupOverResidualLimitIsNotSavedAndKeepsPreviousRecord()
+        {
+            Directory.CreateDirectory(folder);
+            var latest = Path.Combine(folder, "course-setup-latest.json");
+            File.WriteAllText(latest, "previous-good-record");
+            Calibrate();
+            // M1 placed 9 cm off in z: the largest residual is 6 cm.
+            RunCourseSetup(
+                new Vector3(0, .1f, .09f),
+                new Vector3(3, .1f, 1),
+                new Vector3(-3, .1f, 1)
+            );
+            Assert.That(workflow.View.courseReady, Is.False);
+            Assert.That(workflow.CourseRecord, Is.Null);
+            Assert.That(File.ReadAllText(latest), Is.EqualTo("previous-good-record"));
+            Assert.That(
+                File.Exists(Path.Combine(workflow.View.directory, "course.json")),
+                Is.False
+            );
+            Assert.That(workflow.View.instruction, Does.Contain("残差 M1 6.0 cm"));
+            Assert.That(
+                workflow.View.instruction,
+                Does.Contain("マーカーを置き直してください")
+            );
+            Assert.That(
+                workflow.View.actions.Select(a => a.id),
+                Does.Not.Contain("courseLine")
+            );
+            // Placing the markers again from the result screen works.
+            workflow.Execute("course");
+            Assert.That(workflow.Stage, Is.EqualTo("CourseReady"));
+        }
+
+        [Test]
+        public void CourseSetupWithinResidualLimitIsSaved()
+        {
+            Calibrate();
+            // M1 placed 7.4 cm off in z: the largest residual is about 4.9 cm,
+            // within the 5 cm limit.
+            RunCourseSetup(
+                new Vector3(0, .1f, .074f),
+                new Vector3(3, .1f, 1),
+                new Vector3(-3, .1f, 1)
+            );
+            Assert.That(workflow.View.courseReady, Is.True);
+            var record = JsonUtility.FromJson<CourseSetupRecord>(
+                File.ReadAllText(Path.Combine(folder, "course-setup-latest.json"))
+            );
+            Assert.That(record.residualsM.Max(), Is.EqualTo(.0493).Within(.001));
+            Assert.That(CourseSetupRecord.MaxResidualM, Is.EqualTo(.05));
+            Assert.That(
+                File.Exists(Path.Combine(workflow.View.directory, "course.json")),
+                Is.True
+            );
+        }
+
         [Test]
         public void CourseSetupCapturesDespiteTrackerJitterAndWheelMovement()
         {

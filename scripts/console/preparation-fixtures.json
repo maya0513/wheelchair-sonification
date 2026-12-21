@@ -1246,7 +1246,7 @@
             "actions": [
                 {
                     "id": "courseLine",
-                    "label": "コース線：線課題",
+                    "label": "コース線：非表示",
                     "reason": "",
                     "enabled": true
                 },
@@ -1390,6 +1390,198 @@
             "speedValid": false,
             "courseReady": true,
             "courseSummary": "残差 M1 0.4 cm・M2 0.7 cm・M3 0.5 cm\n前回とのずれ 3.2 cm（RMS）",
+            "settings": {
+                "stillSeconds": 2.0,
+                "minimumTravelMeters": 0.5,
+                "minimumRotationDegrees": 45.0,
+                "minimumAxisCoherence": 0.8,
+                "minimumValidRatio": 0.95,
+                "motionTimeoutSeconds": 40.0,
+                "stillSpeedMeters": 0.04,
+                "stillAngularDegrees": 8.0,
+                "maximumBodyRotationDegrees": 12.0,
+                "minimumWheelSeparationMeters": 0.2,
+                "maximumAxisForwardDot": 0.4,
+                "maximumReturnAxisAngleDegrees": 20.0
+            }
+        },
+        {
+            "checkId": "preview-only",
+            "stage": "Result",
+            "title": "コース設定の結果",
+            "instruction": "残差 M1 6.0 cm・M2 3.0 cm・M3 3.0 cm\nマーカーを置き直してください",
+            "detail": "残差が5 cmを超えたため保存していません。",
+            "problem": "",
+            "technicalProblem": "",
+            "directory": "",
+            "scope": "registration",
+            "mode": "course",
+            "freeGroup": "Visual",
+            "active": false,
+            "moving": false,
+            "showLabels": false,
+            "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
+            "physicalAccuracyVerified": false,
+            "manualRole": -1,
+            "requiredTracked": 3,
+            "wristTracked": 2,
+            "step": 6,
+            "proposedBindings": [
+                "synthetic-0",
+                "synthetic-1",
+                "synthetic-2",
+                "synthetic-3",
+                "synthetic-4"
+            ],
+            "actions": [
+                {
+                    "id": "course",
+                    "label": "やり直す",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "home",
+                    "label": "準備画面へ",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "wait",
+                    "label": "実験待機へ",
+                    "reason": "",
+                    "enabled": true
+                }
+            ],
+            "entries": [
+                {
+                    "id": "register",
+                    "label": "トラッカー登録",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "motion",
+                    "label": "動作確認",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "feedback",
+                    "label": "FB検査",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "free",
+                    "label": "自由走行",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "",
+                    "enabled": true
+                }
+            ],
+            "results": [
+                {
+                    "id": "roles",
+                    "label": "役割の照合",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "axes",
+                    "label": "前後進と回転軸",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "wrists",
+                    "label": "手首の記録",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "still",
+                    "label": "静止",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "forward",
+                    "label": "前進",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "backward",
+                    "label": "後退",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "left",
+                    "label": "左旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "right",
+                    "label": "右旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "visual",
+                    "label": "表示の見え方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "audio",
+                    "label": "音の聞こえ方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "storage",
+                    "label": "チェック記録の保存",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                }
+            ],
+            "leftRps": 0.0,
+            "rightRps": 0.0,
+            "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "残差 M1 6.0 cm・M2 3.0 cm・M3 3.0 cm\nマーカーを置き直してください",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,

@@ -151,6 +151,7 @@ namespace WheelchairSonification.Editor
                     "CourseReady",
                     "CourseMark1",
                     "CourseResult",
+                    "CourseRejected",
                     "Still",
                     "ForwardReady",
                     "Forward",

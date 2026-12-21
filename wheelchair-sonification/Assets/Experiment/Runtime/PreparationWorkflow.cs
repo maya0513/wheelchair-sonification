@@ -124,7 +124,8 @@ namespace WheelchairSonification.Runtime
             courseRecord = null;
             courseReady = false;
             CoursePreviewTask = StudyTask.None;
-            courseSummary = "";
+            if (!courseRejected)
+                courseSummary = "";
             Notify();
         }
         public bool Selecting => Stage.EndsWith("Menu", StringComparison.Ordinal);
@@ -177,7 +178,8 @@ namespace WheelchairSonification.Runtime
             courseSummary = "";
         bool courseArmed,
             courseStill,
-            courseReady;
+            courseReady,
+            courseRejected;
         Vector3? courseEntryPosition;
         string[] proposed = new string[5];
         double now,
@@ -560,6 +562,7 @@ namespace WheelchairSonification.Runtime
                 courseWindow.Clear();
                 courseArmed = false;
                 courseStill = false;
+                courseRejected = false;
                 courseEntryPosition = null;
             }
             scope = requestedScope;
@@ -1003,6 +1006,23 @@ namespace WheelchairSonification.Runtime
                 out double tz,
                 out double[] residuals
             );
+            if (residuals.Max() > CourseSetupRecord.MaxResidualM)
+            {
+                // Do not save: keep the previous record (file and, when this
+                // session already measured one, the in-session course) and
+                // ask for the markers to be placed again.
+                courseRejected = true;
+                courseSummary =
+                    ResidualText(residuals) + "\nマーカーを置き直してください";
+                log?.Action(
+                    now,
+                    "courseRejected",
+                    residuals.Max().ToString("0.000")
+                );
+                Finish(false, "");
+                return;
+            }
+            courseRejected = false;
             var record = new CourseSetupRecord
             {
                 createdUtc = DateTime.UtcNow.ToString("O"),
@@ -1047,16 +1067,21 @@ namespace WheelchairSonification.Runtime
             Finish(true, "");
         }
 
+        static string ResidualText(double[] residualsM)
+        {
+            string Cm(double meters) => (meters * 100).ToString("0.0") + " cm";
+            return "残差 M1 "
+                + Cm(residualsM[0])
+                + "・M2 "
+                + Cm(residualsM[1])
+                + "・M3 "
+                + Cm(residualsM[2]);
+        }
+
         static string CourseSummaryText(CourseSetupRecord record)
         {
             string Cm(double meters) => (meters * 100).ToString("0.0") + " cm";
-            var text =
-                "残差 M1 "
-                + Cm(record.residualsM[0])
-                + "・M2 "
-                + Cm(record.residualsM[1])
-                + "・M3 "
-                + Cm(record.residualsM[2]);
+            var text = ResidualText(record.residualsM);
             if (record.previousDriftRmsM >= 0)
                 text += "\n前回とのずれ " + Cm(record.previousDriftRmsM) + "（RMS）";
             return text;
@@ -1608,6 +1633,18 @@ namespace WheelchairSonification.Runtime
                         Problem,
                         Array.Empty<PreparationAction>()
                     );
+                case "Result" when Mode == "course" && courseRejected:
+                    return (
+                        "コース設定の結果",
+                        courseSummary,
+                        "残差が5 cmを超えたため保存していません。",
+                        new[]
+                        {
+                            A("course", "やり直す"),
+                            A("home", "準備画面へ"),
+                            A("wait", "実験待機へ"),
+                        }
+                    );
                 case "Result" when Mode == "course":
                     return (
                         "コース設定の結果",
@@ -1849,7 +1886,9 @@ namespace WheelchairSonification.Runtime
                 () => { }
             );
             workflow.Stage =
-                stage == "FreeResult" || stage == "CourseResult" ? "Result" : stage;
+                stage == "FreeResult" || stage == "CourseResult" || stage == "CourseRejected"
+                    ? "Result"
+                    : stage;
             workflow.Mode =
                 stage.StartsWith("Free") ? "free"
                 : stage == "MotionMenu" ? "motion"
@@ -1915,6 +1954,12 @@ namespace WheelchairSonification.Runtime
                 workflow.courseReady = true;
                 workflow.courseSummary =
                     "残差 M1 0.4 cm・M2 0.7 cm・M3 0.5 cm\n前回とのずれ 3.2 cm（RMS）";
+            }
+            if (stage == "CourseRejected")
+            {
+                workflow.courseRejected = true;
+                workflow.courseSummary =
+                    "残差 M1 6.0 cm・M2 3.0 cm・M3 3.0 cm\nマーカーを置き直してください";
             }
             return workflow.Snapshot();
         }

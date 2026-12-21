@@ -31,6 +31,9 @@ namespace WheelchairSonification.Runtime
     {
         public const string FileName = "course.json";
         public const string LatestFileName = "course-setup-latest.json";
+        // A setup whose largest marker residual exceeds this is not saved,
+        // so a misplaced marker cannot overwrite the previous good record.
+        public const double MaxResidualM = .05;
         public int version = 1;
         public string createdUtc,
             trackerKey,

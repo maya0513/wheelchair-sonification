@@ -444,6 +444,17 @@ namespace WheelchairSonification.Tests
             Assert.That(result.mode, Is.EqualTo("course"));
             Assert.That(result.courseReady, Is.True);
             Assert.That(result.instruction, Does.Contain("残差"));
+            var rejected = PreparationWorkflow.Preview("CourseRejected");
+            Assert.That(rejected.mode, Is.EqualTo("course"));
+            Assert.That(rejected.courseReady, Is.False);
+            Assert.That(
+                rejected.instruction,
+                Does.Contain("マーカーを置き直してください")
+            );
+            Assert.That(
+                rejected.actions.Select(x => x.id),
+                Does.Not.Contain("courseLine")
+            );
             Assert.That(
                 PreparationWorkflow.Preview("Home").entries.Select(e => e.id),
                 Does.Contain("course")
