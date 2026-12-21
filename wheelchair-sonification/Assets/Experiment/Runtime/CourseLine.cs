@@ -36,20 +36,24 @@ namespace WheelchairSonification.Runtime
         // While markers are being re-measured the old line is hidden so it
         // cannot mislead placement. On the preparation screens (no trial
         // recording) the shape chosen there is drawn for checking, even
-        // when the PC selection is rest or no task; during a trial the
-        // selected task rules.
+        // when the PC selection is rest or no task, and choosing hidden
+        // there hides it outright so it cannot interfere with other
+        // preparation items; during a trial the selected task rules.
         public static StudyTask VisibleTask(
             StudyPhase phase,
             StudyTask task,
             bool hasCourseRecord,
             bool courseSetupInProgress,
-            StudyTask preparationTask = StudyTask.None
+            StudyTask preparationTask = StudyTask.None,
+            bool preparationHidden = false
         )
         {
             if (!hasCourseRecord || courseSetupInProgress)
                 return StudyTask.None;
             if (preparationTask != StudyTask.None)
                 return preparationTask;
+            if (preparationHidden)
+                return StudyTask.None;
             if (phase == StudyPhase.Rest || task == StudyTask.None)
                 return StudyTask.None;
             return task;

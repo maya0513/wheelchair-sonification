@@ -151,7 +151,13 @@ namespace WheelchairSonification.XR
                 Research.Selection.task,
                 preparation.CourseRecord != null,
                 preparation.CourseSetupInProgress,
-                Research.Active ? StudyTask.None : preparation.CoursePreviewTask
+                Research.Active ? StudyTask.None : preparation.CoursePreviewTask,
+                // Hidden on the preparation screens unless toggled on
+                // there; the waiting screen still shows the selected
+                // task's line for positioning before recording starts.
+                !Research.Active
+                    && preparation.Stage != "Waiting"
+                    && preparation.CoursePreviewTask == StudyTask.None
             );
             CourseLine.Show(preparation.CourseRecord, task);
         }

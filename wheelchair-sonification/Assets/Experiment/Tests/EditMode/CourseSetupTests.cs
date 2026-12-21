@@ -395,6 +395,19 @@ namespace WheelchairSonification.Tests
                     Is.EqualTo(StudyTask.None)
                 );
             }
+            // Choosing hidden on the preparation screens hides the line
+            // even when the PC has a task selected.
+            Assert.That(
+                CourseLineGeometry.VisibleTask(
+                    StudyPhase.Baseline,
+                    StudyTask.Straight,
+                    true,
+                    false,
+                    StudyTask.None,
+                    true
+                ),
+                Is.EqualTo(StudyTask.None)
+            );
         }
 
         [Test]

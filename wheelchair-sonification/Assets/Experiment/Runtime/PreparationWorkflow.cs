@@ -109,9 +109,11 @@ namespace WheelchairSonification.Runtime
         public bool CourseSetupInProgress =>
             Stage == "CourseReady" || Stage.StartsWith("CourseMark", StringComparison.Ordinal);
         // Which course shape the preparation screens draw for checking,
-        // independent of the task the PC selected for the trial. Toggled
-        // from the home and course-result screens once a course exists.
-        public StudyTask CoursePreviewTask { get; private set; } = StudyTask.Straight;
+        // independent of the task the PC selected for the trial and of
+        // every other preparation item. None hides the line; it is shown
+        // on the course-result screen for checking, hidden again when
+        // leaving that screen, and toggled from home only on request.
+        public StudyTask CoursePreviewTask { get; private set; } = StudyTask.None;
 
         // The tracking space moved, so the measured course no longer sits
         // where the record says. The saved files stay as history.
@@ -121,6 +123,7 @@ namespace WheelchairSonification.Runtime
                 return;
             courseRecord = null;
             courseReady = false;
+            CoursePreviewTask = StudyTask.None;
             courseSummary = "";
             Notify();
         }
@@ -283,6 +286,7 @@ namespace WheelchairSonification.Runtime
             if (action == "home" && (!Active || Selecting))
             {
                 Mode = "";
+                CoursePreviewTask = StudyTask.None;
                 Enter("Home");
                 return;
             }
@@ -307,6 +311,7 @@ namespace WheelchairSonification.Runtime
             }
             if (action == "wait" && (!Active || Stage == "Result"))
             {
+                CoursePreviewTask = StudyTask.None;
                 Enter("Waiting");
                 return;
             }
@@ -360,10 +365,12 @@ namespace WheelchairSonification.Runtime
             }
             if (action == "courseLine" && !Active && courseRecord != null)
             {
+                // Cycle through both shapes and hidden. This only changes
+                // what is drawn; it never touches any other item's state.
                 CoursePreviewTask =
-                    CoursePreviewTask == StudyTask.Straight
-                        ? StudyTask.FigureEight
-                        : StudyTask.Straight;
+                    CoursePreviewTask == StudyTask.Straight ? StudyTask.FigureEight
+                    : CoursePreviewTask == StudyTask.FigureEight ? StudyTask.None
+                    : StudyTask.Straight;
                 Notify();
                 return;
             }
@@ -1033,6 +1040,9 @@ namespace WheelchairSonification.Runtime
             courseRecord = record;
             previousCourse = record;
             courseReady = true;
+            // Show the line on the result screen so it can be checked
+            // against the markers; leaving the screen hides it again.
+            CoursePreviewTask = StudyTask.Straight;
             courseSummary = CourseSummaryText(record);
             Finish(true, "");
         }
@@ -1499,9 +1509,9 @@ namespace WheelchairSonification.Runtime
             PreparationAction CourseLineAction() =>
                 A(
                     "courseLine",
-                    CoursePreviewTask == StudyTask.Straight
-                        ? "コース線：線課題"
-                        : "コース線：8の字"
+                    CoursePreviewTask == StudyTask.Straight ? "コース線：線課題"
+                    : CoursePreviewTask == StudyTask.FigureEight ? "コース線：8の字"
+                    : "コース線：非表示"
                 );
             var next = new[] { A("next", "準備できた・始める") };
             switch (Stage)
