@@ -407,7 +407,7 @@ for (const modality of ['Auditory', 'Visual']) {
   const row = document.createElement('div');
   row.className = 'row';
   const name = document.createElement('strong');
-  name.textContent = modality === 'Auditory' ? '聴覚' : '視覚';
+  name.textContent = modality === 'Auditory' ? '音' : '表示';
   row.append(name);
   for (const [label, leftFraction, rightFraction] of [
     ['左だけ', 0.5, 0],
@@ -466,11 +466,12 @@ function render() {
       ? `接続中 ／ 走行 ${required}/3 ・ 手首 ${wrists}/2`
       : `接続中・${view.state?.devices?.filter((d) => d.valid).length || 0}台検出・割当前`
     : 'ゴーグル未接続';
-  $('pairing').hidden = view.paired;
   $('pair').disabled = !view.candidates?.length;
   $('pair-help').textContent = view.candidates?.length
     ? 'ゴーグルを検出しました。表示された6桁の番号を入力して承認してください。'
-    : 'ゴーグルからの接続を待っています。PCのホットスポットへ接続し、アプリを開いてください。';
+    : view.paired
+      ? '接続を承認済みです。再接続が必要になったら、表示された6桁の番号を入力して承認してください。'
+      : 'ゴーグルからの接続を待っています。PCとゴーグルを同じWi-Fiにつなぎ、アプリを開いてください。';
   $('data-path').textContent = 'PC保存先：' + view.dataDirectory;
   state = view.state;
   $('operation-status').textContent = state?.running
@@ -613,21 +614,40 @@ function render() {
       : typeof state?.canAlignDisplay !== 'boolean'
         ? 'APKとPCを同じ版に更新してください。'
         : state?.displayAlignmentReason || '';
+  const exampleUnavailable =
+    !Number.isFinite(state?.feedbackRangeRps) || state.feedbackRangeRps <= 0;
+  const exampleReason = !view.connected
+    ? '見本を出すには、ゴーグルを接続してください。'
+    : busy
+      ? '操作の反映を待っています。終わるまで見本を出せません。'
+      : state?.transferring
+        ? '記録をPCへコピーしています。終わるまで見本を出せません。'
+        : active
+          ? '試行の記録中は見本を出せません。記録を終了してから行ってください。'
+          : preparing
+            ? '準備チェック中は見本を出せません。準備チェックを終了してから行ってください。'
+            : !state?.presentationReady
+              ? 'ゴーグルの追跡と表示を確認してください。準備が終わるまで見本を出せません。'
+              : exampleUnavailable
+                ? '見本の強さを取得できません。APKとPCを同じ版に更新してください。'
+                : '';
   for (const b of $('examples').querySelectorAll('button')) {
-    const unavailable = !Number.isFinite(state?.feedbackRangeRps) || state.feedbackRangeRps <= 0;
-    b.disabled =
-      !usable ||
-      active ||
-      preparing ||
-      !state?.presentationReady ||
-      unavailable ||
-      (b.dataset.modality === 'Visual' && !state?.displayAligned);
-    b.title = unavailable ? 'APKとPCを同じ版に更新してください。' : '';
+    const visualNotAligned = b.dataset.modality === 'Visual' && !state?.displayAligned;
+    b.disabled = !!exampleReason || visualNotAligned;
+    b.title = b.disabled
+      ? visualNotAligned && !exampleReason
+        ? '表示位置合わせが終わるまで押せません。準備・チェック画面で表示位置を合わせてください。'
+        : exampleReason
+      : '';
   }
-  $('example-range').textContent =
-    Number.isFinite(state?.feedbackRangeRps) && state.feedbackRangeRps > 0
-      ? `提示上限 ${state.feedbackRangeRps} 回転/秒。見本は片側50%、左右差80%／30%です。`
-      : '提示範囲を取得できません。APKとPCを同じ版に更新してください。';
+  $('example-status').textContent = exampleReason
+    ? exampleReason
+    : !state?.displayAligned
+      ? '音の見本は出せます。表示の見本は、表示位置合わせが終わるまで押せません。準備・チェック画面で表示位置を合わせてください。'
+      : '音と表示の見本を出せます。';
+  $('example-range').textContent = exampleUnavailable
+    ? '見本の強さを取得できません。APKとPCを同じ版に更新してください。'
+    : `見本の速さは、提示できる上限 ${state.feedbackRangeRps} 回転/秒を基準に、片側だけのときはその50%、左右差のときは左80%・右30%です。`;
   $('eye-calibration').disabled = !usable || active;
   $('eye-state').textContent = state
     ? `表示位置：${state.displayAligned ? '設定済み' : '位置合わせが必要'} ／ 視線：${state.eyeStatus || '未確認'} ／ 眼球校正：${state.eyeCalibrationConfirmed ? '確認済み' : '未確認'}`

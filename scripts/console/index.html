@@ -11,6 +11,22 @@
   <body>
     <header>
       <a class="brand" href="/">車いす実験<span>機器の準備から記録まで</span></a>
+      <section id="pairing" class="pairing" aria-label="ゴーグルと接続する">
+        <div class="pairing-copy">
+          <strong>ゴーグルと接続する</strong>
+          <p id="pair-help">PCとゴーグルを同じWi-Fiにつなぎ、アプリを開いてください。</p>
+        </div>
+        <div class="row">
+          <label
+            >確認番号<input
+              id="pair-code"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="6桁の番号"
+              autocomplete="off" /></label
+          ><button id="pair" class="primary">接続を承認</button>
+        </div>
+      </section>
       <div class="header-status">
         <span id="mode"></span><span id="operation-status">停止中</span
         ><span id="connection" class="badge">接続待ち</span>
@@ -27,23 +43,6 @@
       <main>
         <div id="message" role="status" hidden></div>
         <div id="system-problem" class="issue" role="status" hidden></div>
-        <section id="pairing" class="card pairing">
-          <div>
-            <p class="eyebrow">はじめに</p>
-            <h2>ゴーグルと接続する</h2>
-            <p id="pair-help">PCのホットスポットへゴーグルを接続し、アプリを開いてください。</p>
-          </div>
-          <div class="row">
-            <label
-              >ゴーグルの確認番号<input
-                id="pair-code"
-                inputmode="numeric"
-                maxlength="6"
-                placeholder="6桁の番号"
-                autocomplete="off" /></label
-            ><button id="pair" class="primary">接続を承認</button>
-          </div>
-        </section>
         <section id="setup">
           <div class="page-heading">
             <div>
@@ -271,11 +270,34 @@
             <p>同じ参加者IDでPCへ保存します。</p>
           </div>
           <div class="card">
-            <h2>音と表示の見本</h2>
-            <p>口頭回答を記録します。自動合否はありません。</p>
+            <h2>音と表示の見本（理解確認）</h2>
+            <p>
+              練習の前に、音と表示で左右の違いと速さの違いが分かるか確かめます。事前評価の後、群を伝える前に、座って止まった状態で全員に音と表示の両方を行います。合否を判定するものではありません。
+            </p>
+            <p class="read-aloud">
+              音の前に：「これから、練習で使う音と表示の見本を出します。まず音です。左と右のどちらから聞こえたか、両方から聞こえたらどちらの音が高かったかを答えてください。分からなければ、そのまま分からないと言ってください。」<br />
+              表示の前に：「次に表示です。左と右のどちらの棒が伸びたか、両方伸びたらどちらが高く伸びたかを答えてください。分からなければ、そのまま分からないと言ってください。」
+            </p>
+            <ol>
+              <li>音のボタンを「左だけ」「右だけ」「左が速い」の順に、1回ずつ押します。</li>
+              <li>表示のボタンも同じ順に、1回ずつ押します。ボタン名は参加者に言いません。</li>
+              <li>
+                「左だけ」「右だけ」の後は、音なら「今の音は、左と右のどちらから聞こえましたか」、表示なら「今のは、左と右のどちらの棒が伸びましたか」と聞きます。
+              </li>
+              <li>
+                「左が速い」の後は、音なら「今の音は、左と右のどちらの音が高かったですか」、表示なら「今のは、左と右のどちらの棒が高く伸びましたか」と聞きます。
+              </li>
+              <li>
+                答えを下の欄に書き、「理解確認を保存」を押します。例：音（左だけ→左、右だけ→右、速さ→左）／表示（左だけ→左、右だけ→右、速さ→分からない）。再説明したこと、聞きにくさ、見えにくさ、不快な感じがあれば一緒に書きます。
+              </li>
+            </ol>
             <div id="examples"></div>
-            <p id="example-range" class="hint"></p>
-            <label>回答・知覚の問題<textarea id="understanding" rows="3"></textarea></label
+            <p id="example-status" class="hint" aria-live="polite"></p>
+            <details class="technical">
+              <summary>見本の強さ（技術情報）</summary>
+              <p id="example-range" class="hint"></p>
+            </details>
+            <label>参加者の答えと気付いたこと<textarea id="understanding" rows="3"></textarea></label
             ><button id="save-understanding" class="primary">理解確認を保存</button>
           </div>
           <div class="card">
