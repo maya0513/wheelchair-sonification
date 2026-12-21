@@ -280,14 +280,13 @@ click('capture', () => command('calibrate'));
 click('reset-calibration', () => command('resetCalibration'));
 click('export', () => command('export'));
 click('export-usb', () => command('exportUsb'));
-click('training-timer', () => {
-  reminderEnd = performance.now() + 60000;
-  reminderName = '訓練';
-});
-click('rest-timer', () => {
-  reminderEnd = performance.now() + 60000;
-  reminderName = '休憩';
-});
+const startReminder = (name, minutes) => {
+  reminderEnd = performance.now() + minutes * 60000;
+  reminderName = name;
+};
+click('training-timer', () => startReminder('練習', 5));
+click('rest-timer', () => startReminder('休憩', 2));
+click('finishing-timer', () => startReminder('仕上げ', 1));
 click('timer-cancel', () => {
   reminderEnd = 0;
 });
@@ -610,7 +609,7 @@ function render() {
     : training
       ? state.trainingEnded
         ? 'FB停止済み。安全停止後に記録を終了します。'
-        : '目安1分。訓練終了でFBを止め、安全停止まで記録します。'
+        : '目安は練習5分（仕上げは1分）。訓練終了でFBを止め、安全停止まで記録します。'
       : cs === 'preparing'
         ? '開始音を準備中です。'
         : cs === 'running'

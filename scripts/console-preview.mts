@@ -275,15 +275,16 @@ export async function captureConsole(output = join(root, '.local/console-preview
     if (
       !(await evaluate(`
         !document.querySelector('#phase option[value="RetentionAssessment"]') &&
-        document.getElementById('training-timer').textContent === '訓練1分' &&
-        document.getElementById('rest-timer').textContent === '休憩1分' &&
-        document.getElementById('next-action').textContent.includes('目安1分') &&
+        document.getElementById('training-timer').textContent === '練習5分' &&
+        document.getElementById('rest-timer').textContent === '休憩2分' &&
+        document.getElementById('finishing-timer').textContent === '仕上げ1分' &&
+        document.getElementById('next-action').textContent.includes('練習5分') &&
         document.getElementById('phase').value === 'Training' &&
         document.getElementById('stopwatch').textContent === '0.0 s'
       `))
     )
-      throw new Error('30分の実験手順と時点・目安タイマーが一致しません。');
-    for (const id of ['training-timer', 'rest-timer']) {
+      throw new Error('実験手順と時点・目安タイマーが一致しません。');
+    for (const [id, seconds] of [['training-timer', 300], ['rest-timer', 120], ['finishing-timer', 60]]) {
       const beforeReminder = JSON.stringify(device.getSnapshot());
       await evaluate(`
         window.previewNow = performance.now.bind(performance);
@@ -293,9 +294,9 @@ export async function captureConsole(output = join(root, '.local/console-preview
         document.getElementById('${id}').click();
       `);
       await sleep(100);
-      if (!(await evaluate(`/ 60 s$/.test(document.getElementById('reminder').textContent)`)))
-        throw new Error('目安タイマーが1分から始まりません。');
-      await evaluate('window.previewClockOffset = 61000');
+      if (!(await evaluate(`new RegExp(' ${seconds} s$').test(document.getElementById('reminder').textContent)`)))
+        throw new Error('目安タイマーが設定した分数から始まりません。');
+      await evaluate(`window.previewClockOffset = ${seconds * 1000 + 1000}`);
       await sleep(100);
       if (
         !(await evaluate(
