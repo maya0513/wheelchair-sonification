@@ -91,6 +91,93 @@ export function wifiAddresses() {
   return wifiListenAddresses(entries);
 }
 
+// Connection log lines carry a local clock time so the operator can tell,
+// in one look at the console output, whether the headset's packets arrive
+// at all. Repeated events from the same source are throttled: hello comes
+// every 0.5 seconds, so only the first line and one line per interval show.
+export function createConnectionLogger(
+  options: { now?: () => number; log?: (line: string) => void; intervalMs?: number } = {},
+) {
+  const now = options.now || Date.now;
+  const log = options.log || ((line: string) => console.log(line));
+  const intervalMs = options.intervalMs ?? 30000;
+  const lastLogged = new Map<string, number>();
+  const stamp = () => {
+    const date = new Date(now());
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
+  };
+  return {
+    // Always shown: candidate registration, approval.
+    event(message: string) {
+      log('[' + stamp() + '] ' + message);
+    },
+    // Shown once per interval for each key: discovery queries, hello.
+    throttled(key: string, message: string) {
+      const previous = lastLogged.get(key);
+      if (previous !== undefined && now() - previous < intervalMs) return;
+      lastLogged.set(key, now());
+      log('[' + stamp() + '] ' + message);
+    },
+  };
+}
+export type ConnectionLogger = ReturnType<typeof createConnectionLogger>;
+
+// A host firewall with a default-deny incoming policy still answers ping,
+// so a reachable PC can silently drop the headset's discovery queries and
+// hello. The ufw configuration file is readable without root; the rule
+// list is not, so the warning stays conditional and prints the exact
+// commands for the subnet the console currently listens on.
+export function ufwEnabled(configText: string | null | undefined) {
+  if (!configText) return false;
+  for (const line of configText.split('\n')) {
+    const match = /^\s*ENABLED\s*=\s*"?([^"\s#]+)"?\s*(?:#.*)?$/.exec(line);
+    if (match) return match[1].toLowerCase() === 'yes';
+  }
+  return false;
+}
+
+export function subnet24(address: string) {
+  if (!isPrivateV4(address)) return null;
+  const parts = address.split('.');
+  return parts[0] + '.' + parts[1] + '.' + parts[2] + '.0/24';
+}
+
+export function ufwAllowCommands(addresses: string[]) {
+  const subnets = [...new Set(addresses.map(subnet24).filter((subnet) => subnet !== null))];
+  return subnets.flatMap((subnet) => [
+    'sudo ufw allow from ' + subnet + ' to any port ' + consolePort + ' proto tcp',
+    'sudo ufw allow from ' + subnet + ' to any port ' + discoveryPort + ' proto udp',
+  ]);
+}
+
+// Warning lines for startup, or an empty list when ufw is disabled or its
+// configuration cannot be read (including platforms without the file).
+export function firewallWarningLines(addresses: string[], configText: string | null | undefined) {
+  if (!ufwEnabled(configText)) return [];
+  const commands = ufwAllowCommands(addresses);
+  if (!commands.length)
+    return [
+      '注意: ufw（ファイアウォール）が有効です。Wi-Fiに接続してコンソールを起動し直すと、ゴーグルからの接続を許可するコマンドを表示します。',
+    ];
+  return [
+    '注意: ufw（ファイアウォール）が有効です。ゴーグルからの接続が許可されていない場合は、次を実行してください（許可済みの場合は不要です）。',
+    ...commands.map((command) => '  ' + command),
+    '許可した後は、ゴーグルのアプリを開き直してください。現在の許可は sudo ufw status で確認できます。',
+  ];
+}
+
+function readUfwConfig() {
+  try {
+    return readFileSync('/etc/ufw/ufw.conf', 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+const remoteName = (address?: string) =>
+  (address || '').replace(/^::ffff:/, '') || '不明な送信元';
+
 // Discovery only tells the headset where the console is. No command is ever
 // accepted over UDP, and pairing approval still gates the HTTP channel.
 export function discoveryReply(message: string, port = consolePort) {
@@ -100,7 +187,12 @@ export function discoveryReply(message: string, port = consolePort) {
 }
 
 export function createDiscoveryResponder(
-  options: { port?: number; consolePort?: number; now?: () => number } = {},
+  options: {
+    port?: number;
+    consolePort?: number;
+    now?: () => number;
+    logger?: ConnectionLogger;
+  } = {},
 ) {
   const port = options.port ?? discoveryPort;
   const now = options.now || Date.now;
@@ -109,6 +201,10 @@ export function createDiscoveryResponder(
   socket.on('message', (data, remote) => {
     const reply = discoveryReply(data.toString('utf8'), options.consolePort ?? consolePort);
     if (!reply) return;
+    options.logger?.throttled(
+      'discovery:' + remote.address,
+      '検出問い合わせを受信しました（送信元 ' + remoteName(remote.address) + '）。',
+    );
     const previous = lastReply.get(remote.address) || 0;
     if (now() - previous < 250) return;
     lastReply.set(remote.address, now());
@@ -128,7 +224,14 @@ export function createDiscoveryResponder(
   };
 }
 
-type Candidate = { deviceId: string; codeHash: string; name: string; seen: number; token?: string };
+type Candidate = {
+  deviceId: string;
+  codeHash: string;
+  name: string;
+  seen: number;
+  token?: string;
+  address?: string;
+};
 type Command = {
   id: string;
   visitId: string;
@@ -140,9 +243,15 @@ type Command = {
   created: number;
 };
 export function createConsoleServer(
-  options: { dataDirectory?: string; now?: () => number; port?: number } = {},
+  options: {
+    dataDirectory?: string;
+    now?: () => number;
+    port?: number;
+    logger?: ConnectionLogger;
+  } = {},
 ) {
   const now = options.now || Date.now;
+  const logger = options.logger;
   const port = options.port ?? consolePort;
   const directory = options.dataDirectory || join(homedir(), 'Documents', 'wheelchair-sonification-data');
   const candidates = new Map<string, Candidate>();
@@ -232,13 +341,25 @@ export function createConsoleServer(
       if (url.pathname.startsWith('/device/')) {
         if (url.pathname === '/device/hello' && request.method === 'POST') {
           const data = await json(request);
-          if (data.schema !== 3)
+          const sender = remoteName(request.socket.remoteAddress);
+          if (data.schema !== 3) {
+            logger?.throttled(
+              'hello:' + sender,
+              'helloを受信しましたが通信形式が異なります（送信元 ' + sender + '）。',
+            );
             return send(response, 409, {
               error:
                 '通信形式が異なります。同じ配布物のAPKとコンソールを組み合わせてください。',
             });
-          if (!/^[a-f0-9]{32}$/.test(data.deviceId) || !/^[a-f0-9]{64}$/.test(data.codeHash))
+          }
+          if (!/^[a-f0-9]{32}$/.test(data.deviceId) || !/^[a-f0-9]{64}$/.test(data.codeHash)) {
+            logger?.throttled(
+              'hello:' + sender,
+              'helloを受信しましたが接続識別が不正です（送信元 ' + sender + '）。',
+            );
             return send(response, 400, { error: '接続識別が不正です。' });
+          }
+          logger?.throttled('hello:' + sender, 'helloを受信しました（送信元 ' + sender + '）。');
           let candidate = candidates.get(data.deviceId);
           if (!candidate || candidate.codeHash !== data.codeHash) {
             candidate = {
@@ -246,10 +367,17 @@ export function createConsoleServer(
               codeHash: data.codeHash,
               name: 'Focus Vision',
               seen: now(),
+              address: sender,
             };
             candidates.set(data.deviceId, candidate);
+            logger?.event(
+              '接続候補を登録しました（送信元 ' +
+                sender +
+                '）。PC画面で6桁番号を確認して承認してください。',
+            );
           }
           candidate.seen = now();
+          candidate.address = sender;
           return send(response, 200, {
             schema: 3,
             pairToken: approved === candidate ? candidate.token : '',
@@ -415,6 +543,9 @@ export function createConsoleServer(
           });
         approved = candidate;
         approved.token ||= randomBytes(32).toString('hex');
+        logger?.event(
+          '接続を承認しました（送信元 ' + remoteName(candidate.address) + '）。',
+        );
         return send(response, 200, { approved: true });
       }
       if (url.pathname === '/api/record' && request.method === 'POST') {
@@ -547,11 +678,12 @@ export function createConsoleServer(
 }
 
 export async function startConsole() {
-  const app = createConsoleServer();
+  const logger = createConnectionLogger();
+  const app = createConsoleServer({ logger });
   await app.listen();
   const addresses = wifiAddresses();
   for (const address of addresses) await app.listen(address);
-  const discovery = createDiscoveryResponder();
+  const discovery = createDiscoveryResponder({ logger });
   await discovery.listen();
   console.log('実施者用画面: http://127.0.0.1:' + consolePort + '/');
   console.log(
@@ -559,6 +691,7 @@ export async function startConsole() {
       ? '同じWi-Fi内の機器通信を受け付けます（' + addresses.join(', ') + '）。'
       : 'Wi-Fiに接続されていません。研究室Wi-Fi（またはホットスポット）に接続した後、このコマンドを起動し直してください。設定は変更していません。',
   );
+  for (const line of firewallWarningLines(addresses, readUfwConfig())) console.log(line);
   if (process.env.WHEELCHAIR_NO_BROWSER !== '1')
     spawn(
       process.platform === 'win32' ? 'cmd.exe' : 'xdg-open',

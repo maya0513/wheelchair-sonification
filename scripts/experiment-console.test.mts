@@ -5,17 +5,27 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import {
+  createConnectionLogger,
   createConsoleServer,
   createDiscoveryResponder,
   discoveryReply,
+  firewallWarningLines,
+  subnet24,
+  ufwAllowCommands,
+  ufwEnabled,
   wifiListenAddresses,
 } from './experiment-console.mts';
 import { createSocket } from 'node:dgram';
 
-async function fixture(t: any) {
+async function fixture(t: any, logger?: any) {
   const directory = mkdtempSync(join(tmpdir(), 'wheelchair-console-'));
   let now = 100000;
-  const app = createConsoleServer({ dataDirectory: directory, port: 0, now: () => now });
+  const app = createConsoleServer({
+    dataDirectory: directory,
+    port: 0,
+    now: () => now,
+    logger,
+  });
   const address: any = await app.listen();
   const url = 'http://127.0.0.1:' + address.port;
   const page = await fetch(url);
@@ -316,4 +326,66 @@ test('discovery responder answers a broadcast-style query by unicast', async (t)
     '127.0.0.1',
   );
   assert.equal(await reply, 'wheelchair-sonification/console/1 0123456789abcdef 8765');
+});
+
+test('ufw configuration parsing only reports an explicit enabled state', () => {
+  assert.equal(ufwEnabled('ENABLED=yes\n'), true);
+  assert.equal(ufwEnabled('# comment\nENABLED = yes\n'), true);
+  assert.equal(ufwEnabled('ENABLED=no\n'), false);
+  assert.equal(ufwEnabled('#ENABLED=yes\n'), false);
+  assert.equal(ufwEnabled(''), false);
+  assert.equal(ufwEnabled(null), false);
+  assert.equal(ufwEnabled(undefined), false);
+});
+
+test('firewall warning names the exact allow commands for the listen subnet', () => {
+  assert.equal(subnet24('192.168.11.53'), '192.168.11.0/24');
+  assert.equal(subnet24('10.42.0.1'), '10.42.0.0/24');
+  assert.equal(subnet24('203.0.113.9'), null);
+  assert.deepEqual(ufwAllowCommands(['192.168.11.53', '192.168.11.60']), [
+    'sudo ufw allow from 192.168.11.0/24 to any port 8765 proto tcp',
+    'sudo ufw allow from 192.168.11.0/24 to any port 8766 proto udp',
+  ]);
+  const lines = firewallWarningLines(['10.42.0.1'], 'ENABLED=yes\n');
+  assert.match(lines[0], /許可されていない場合は/);
+  assert.ok(lines.some((line) => line.includes('10.42.0.0/24 to any port 8765 proto tcp')));
+  assert.ok(lines.some((line) => line.includes('10.42.0.0/24 to any port 8766 proto udp')));
+  assert.ok(lines.some((line) => line.includes('アプリを開き直してください')));
+  assert.deepEqual(firewallWarningLines(['10.42.0.1'], 'ENABLED=no\n'), []);
+  assert.deepEqual(firewallWarningLines(['10.42.0.1'], null), []);
+  assert.equal(firewallWarningLines([], 'ENABLED=yes\n').length, 1);
+});
+
+test('connection log throttles repeats per source and keeps the clock time', () => {
+  const lines: string[] = [];
+  let now = new Date(2026, 11, 21, 13, 30, 5).getTime();
+  const logger = createConnectionLogger({ now: () => now, log: (line) => lines.push(line) });
+  logger.throttled('hello:192.168.11.6', 'helloを受信しました（送信元 192.168.11.6）。');
+  now += 500;
+  logger.throttled('hello:192.168.11.6', 'helloを受信しました（送信元 192.168.11.6）。');
+  logger.throttled('hello:192.168.11.7', 'helloを受信しました（送信元 192.168.11.7）。');
+  now += 30000;
+  logger.throttled('hello:192.168.11.6', 'helloを受信しました（送信元 192.168.11.6）。');
+  logger.event('接続を承認しました（送信元 192.168.11.6）。');
+  logger.event('接続を承認しました（送信元 192.168.11.6）。');
+  assert.equal(lines.length, 5);
+  assert.equal(lines[0], '[13:30:05] helloを受信しました（送信元 192.168.11.6）。');
+  assert.match(lines[2], /^\[13:30:35\] hello/);
+});
+
+test('hello, candidate registration and approval reach the connection log', async (t) => {
+  const lines: string[] = [];
+  let now = 100000;
+  const logger = createConnectionLogger({ now: () => now, log: (line) => lines.push(line) });
+  const f = await fixture(t, logger);
+  await f.hello();
+  await f.hello();
+  assert.equal(lines.filter((line) => line.includes('helloを受信しました')).length, 1);
+  assert.equal(lines.filter((line) => line.includes('接続候補を登録しました')).length, 1);
+  assert.ok(lines.every((line) => !line.includes(f.code) && !line.includes(f.id)));
+  assert.equal((await f.api('/api/pair', { deviceId: f.id, code: f.code })).status, 200);
+  assert.equal(lines.filter((line) => line.includes('接続を承認しました')).length, 1);
+  now += 30001;
+  await f.hello();
+  assert.equal(lines.filter((line) => line.includes('helloを受信しました')).length, 2);
 });
