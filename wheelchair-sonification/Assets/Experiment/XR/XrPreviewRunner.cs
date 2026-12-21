@@ -157,7 +157,8 @@ namespace WheelchairSonification.Editor
                     "BackwardReady",
                     "Candidate",
                     "Manual",
-                    "WristsChoice",
+                    "WristLeftReady",
+                    "WristLeft",
                     "VerifyReady",
                     "VerifyForwardReady",
                     "VerifyBackwardReady",
@@ -202,7 +203,7 @@ namespace WheelchairSonification.Editor
                 xr.PreparationUi.ShowPreview(PreparationWorkflow.Preview("FreeResult"));
                 ShotImage($"{index++:00}-free-result", "自由走行の終了・保存なし");
                 xr.PreparationUi.ShowPreview(PreparationWorkflow.Preview("Home", true));
-                ShotImage($"{index++:00}-tracking-wait", "開始不可の理由・追跡中2／3台");
+                ShotImage($"{index++:00}-tracking-wait", "開始不可の理由・追跡中2／5台");
                 xr.PreparationUi.ShowPreview(PreparationWorkflow.Preview("Home"));
                 ShotImage($"{index++:00}-tracking-restored", "再接続後・開始可能へ更新");
                 foreach (float fov in new[] { 70f, 90f })

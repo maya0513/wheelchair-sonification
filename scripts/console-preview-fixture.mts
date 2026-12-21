@@ -166,7 +166,7 @@ export async function startPreviewDevice(endpoint: string, options: { snapshot?:
                     : c.value === 'visual' || c.value === 'output'
                       ? 'VisualAnswer'
                       : c.value === 'wrists'
-                        ? 'WristsChoice'
+                        ? 'WristLeftReady'
                         : 'ForwardReady',
                 );
               else if (action === 'manual') show('Manual');
@@ -176,8 +176,6 @@ export async function startPreviewDevice(endpoint: string, options: { snapshot?:
                 if (c.number === 2) p.manualRole = 3;
                 else if (c.number === 3) p.manualRole = 4;
                 else show('ForwardReady');
-              } else if (action === 'skip') {
-                show('Result');
               } else if (action === 'yes' || action === 'no') show('Result');
               else if (action === 'next') {
                 if (stage === 'ForwardReady') {
@@ -186,9 +184,9 @@ export async function startPreviewDevice(endpoint: string, options: { snapshot?:
                 } else if (stage === 'BackwardReady') {
                   show('Backward');
                   advance('Candidate');
-                } else if (stage === 'Candidate') show('WristsChoice');
-                else if (stage === 'WristsChoice') {
-                  show('VerifyReady');
+                } else if (stage === 'Candidate') show('WristLeftReady');
+                else if (stage === 'WristLeftReady') {
+                  show('Result');
                 } else if (stage === 'VerifyReady') {
                   show('VerifyLeft');
                   advance('Result');

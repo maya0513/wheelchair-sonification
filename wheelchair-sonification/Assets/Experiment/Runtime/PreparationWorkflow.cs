@@ -354,12 +354,6 @@ namespace WheelchairSonification.Runtime
                 Start(scope);
                 return;
             }
-            if (action == "skip" && Stage == "WristsChoice")
-            {
-                Mark("wrists", "not_tested", "手首は今回省略。走行用3台の登録を保存。");
-                BeginVerification();
-                return;
-            }
             if (
                 (action == "yes" || action == "no")
                 && (Stage == "VisualAnswer" || Stage == "AudioAnswer")
@@ -387,9 +381,6 @@ namespace WheelchairSonification.Runtime
                     break;
                 case "Candidate":
                     ConfirmCandidate();
-                    break;
-                case "WristsChoice":
-                    Enter("WristLeftReady");
                     break;
                 case "WristLeftReady":
                     PrepareMove("WristLeft");
@@ -455,15 +446,22 @@ namespace WheelchairSonification.Runtime
             bool audio = requestedScope == "audio";
             if (!audio)
             {
-                int tracked = registration
+                // Registration identifies all five trackers, wrists
+                // included; there is no three-tracker registration.
+                int required = registration || requestedScope == "wrists" ? 5 : 3;
+                int tracked = required == 5
                     ? frame?.poses.Where(p => p.valid).Select(p => p.key).Distinct().Count() ?? 0
                     : new[] { 2, 3, 4 }.Count(i =>
                         frame?.Find(wizard.Calibration.roles[i].key)?.valid == true
                     );
                 if (!registration && !wizard.Calibration.Complete)
                     return "トラッカー登録・校正が必要です。";
-                if (tracked < 3)
-                    return "追跡中 " + Math.Min(3, tracked) + "／3台。接続を確認してください。";
+                if (tracked < required)
+                    return "追跡中 "
+                        + Math.Min(required, tracked)
+                        + "／"
+                        + required
+                        + "台。接続を確認してください。";
                 if (!registration && wizard.Calibration.BindingError(frame) != null)
                     return "再接続後の登録・校正を確認してください。";
             }
@@ -560,7 +558,7 @@ namespace WheelchairSonification.Runtime
                 {
                     ("roles", "役割の照合"),
                     ("axes", "前後進と回転軸"),
-                    ("wrists", "手首の追加記録"),
+                    ("wrists", "手首の記録"),
                     ("still", "静止"),
                     ("forward", "前進"),
                     ("backward", "後退"),
@@ -618,7 +616,7 @@ namespace WheelchairSonification.Runtime
                 Enter(
                     scope == "visual" ? "VisualReady"
                     : scope == "audio" ? "AudioReady"
-                    : scope == "wrists" ? "WristsChoice"
+                    : scope == "wrists" ? "WristLeftReady"
                     : scope == "still" || scope == "motion" ? "VerifyReady"
                     : scope == "course" ? "CourseReady"
                     : scope == "forward" ? "VerifyForwardReady"
@@ -733,16 +731,6 @@ namespace WheelchairSonification.Runtime
                 return;
             }
             bool stable = IsStill(frame, previous);
-            if (stable && (Stage == "WristLeft" || Stage == "WristRight") && previous != null)
-                stable = frame
-                    .poses.Where(p => p.valid && !proposed.Contains(p.key))
-                    .All(p =>
-                    {
-                        var last = previous.Find(p.key);
-                        return last?.valid == true
-                            && last.runtimeDeviceId == p.runtimeDeviceId
-                            && PoseStill(p, last, frame.time - previous.time);
-                    });
             if (stopConfirmedManually && ShowsMotion(frame, previous))
             {
                 stopConfirmedManually = false;
@@ -1150,7 +1138,7 @@ namespace WheelchairSonification.Runtime
             wizard.Apply(calibration);
             Mark("roles", "confirmed", "実施者が空間表示と実物を照合。");
             Mark("axes", "confirmed", "前後の回転軸を照合。独立参照による角度・速度精度は未検証。");
-            Enter("WristsChoice");
+            Enter("WristLeftReady");
         }
 
         void BeginVerification()
@@ -1162,6 +1150,29 @@ namespace WheelchairSonification.Runtime
             }
             estimator = new WheelSpeedEstimator(wizard.Calibration);
             Enter("VerifyReady");
+        }
+
+        // Judge the moved wrist's stillness from its own positions over
+        // the stillSeconds window, as course setup does for the chassis
+        // tracker: per-frame speed of every tracker resets on millimetre
+        // jitter and on the chair's own sway, so the wrist never
+        // confirmed. All samples within 2 cm of the window mean also
+        // bounds slow drift: a hand still moving crosses the radius.
+        bool WristStill(string key)
+        {
+            var samples = segment
+                .Where(f => now - f.time <= Settings.stillSeconds)
+                .Select(f => (f.time, pose: f.Find(key)))
+                .Where(x => x.pose?.valid == true)
+                .ToArray();
+            if (samples.Length < 10 || now - samples[0].time < Settings.stillSeconds * .9)
+                return false;
+            var window = samples.Select(x => x.pose).ToArray();
+            Vector3 mean = Vector3.zero;
+            foreach (var p in window)
+                mean += p.position;
+            mean /= window.Length;
+            return window.All(p => Vector3.Distance(p.position, mean) <= .02f);
         }
 
         void TickWrist()
@@ -1200,7 +1211,7 @@ namespace WheelchairSonification.Runtime
             if (movements.Length == 0 || movements[0].move < .15f)
                 return;
             observed = true;
-            if (!StillLongEnough())
+            if (!WristStill(movements[0].key))
                 return;
             int role = Stage == "WristLeft" ? 0 : 1;
             if (movements.Length > 1 && movements[1].move > .06f)
@@ -1644,20 +1655,13 @@ namespace WheelchairSonification.Runtime
                         "目印を指してトリガーで選択。PCからも選べます。",
                         Array.Empty<PreparationAction>()
                     );
-                case "WristsChoice":
-                    return (
-                        "手首の追加確認",
-                        "手首のトラッカーも使いますか？",
-                        "手首は動きの記録用。走行FBは3台で確認できます。",
-                        new[] { A("next", "手首も確認する"), A("skip", "今回は省略する") }
-                    );
                 case "WristLeftReady":
                 case "WristRightReady":
                     return (
                         "手首の確認",
                         Stage == "WristLeftReady"
-                            ? "左手を上げ下げして止めます"
-                            : "右手を上げ下げして止めます",
+                            ? "左手を大きく上げ下げしてください"
+                            : "右手を大きく上げ下げしてください",
                         "反対の手と車いすは止めたままにします。",
                         next
                     );
@@ -1666,8 +1670,8 @@ namespace WheelchairSonification.Runtime
                     return (
                         "手首の確認",
                         Stage == "WristLeft"
-                            ? "左手を軽く上げ下げしてください"
-                            : "右手を軽く上げ下げしてください",
+                            ? "左手を大きく上げ下げしてください"
+                            : "右手を大きく上げ下げしてください",
                         "動かしたら止めてお待ちください。",
                         Array.Empty<PreparationAction>()
                     );
@@ -1849,7 +1853,7 @@ namespace WheelchairSonification.Runtime
                 {
                     ("roles", "役割の照合"),
                     ("axes", "前後進と回転軸"),
-                    ("wrists", "手首の追加記録"),
+                    ("wrists", "手首の記録"),
                     ("still", "静止"),
                     ("forward", "前進"),
                     ("backward", "後退"),

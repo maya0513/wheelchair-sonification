@@ -244,8 +244,11 @@ namespace WheelchairSonification.Tests
 
         void Tick()
         {
+            // All five trackers; registration requires the full set. The
+            // fixture wrists swing, so they are not mistaken for rigid
+            // chair parts during identification.
             workflow.Tick(
-                ChairFixture.Frame(time, distance, lt, rt, false),
+                ChairFixture.Frame(time, distance, lt, rt, true),
                 time,
                 true,
                 new FeedbackSettings(),
@@ -283,10 +286,96 @@ namespace WheelchairSonification.Tests
         {
             Assert.That(workflow.Stage, Is.EqualTo(stage));
             workflow.Execute("next");
-            Hold(2.9);
+            // During a wrist countdown the hands rest; the swinging
+            // fixture wrists would otherwise enter the segment baseline
+            // and look like the other hand moved.
+            void Wait(double seconds)
+            {
+                if (!stage.StartsWith("Wrist"))
+                {
+                    Hold(seconds);
+                    return;
+                }
+                int n = (int)Math.Ceiling(seconds / .025);
+                for (int i = 0; i < n; i++)
+                {
+                    time += .025;
+                    TickWrist(0, 0);
+                }
+            }
+            Wait(2.9);
             Assert.That(workflow.Stage, Is.EqualTo("Countdown"));
-            Hold(.2);
+            Wait(.2);
             Assert.That(workflow.Stage, Is.Not.EqualTo("Countdown"));
+        }
+
+        // A frame with all five trackers; the wrists sit at fixed offsets
+        // from the chair (plus optional jitter), unlike ChairFixture's
+        // continuously swinging wrists.
+        PoseFrame WristFrame(
+            double leftLift,
+            double rightLift,
+            Func<int, Vector3> jitter = null,
+            int step = 0
+        )
+        {
+            var frame = ChairFixture.Frame(time, distance, lt, rt, true);
+            var yaw = Quaternion.Euler(0, 37, 0);
+            var body = yaw * new Vector3(0, 0, (float)distance);
+            foreach (int role in new[] { 0, 1 })
+            {
+                var pose = frame.Find("fixture-" + role);
+                pose.position =
+                    body
+                    + yaw
+                        * new Vector3(
+                            role == 0 ? -.25f : .25f,
+                            .8f + (float)(role == 0 ? leftLift : rightLift),
+                            .2f
+                        )
+                    + (jitter?.Invoke(step) ?? Vector3.zero);
+                pose.rotation = yaw;
+            }
+            if (jitter != null)
+                foreach (var pose in frame.poses.Where(p => p.key != "fixture-0" && p.key != "fixture-1"))
+                    pose.position += jitter(step + 1);
+            return frame;
+        }
+
+        void TickWrist(
+            double leftLift,
+            double rightLift,
+            Func<int, Vector3> jitter = null,
+            int step = 0
+        ) =>
+            workflow.Tick(
+                WristFrame(leftLift, rightLift, jitter, step),
+                time,
+                true,
+                new FeedbackSettings(),
+                .1f
+            );
+
+        // Raise one wrist well past the movement threshold, then hold it.
+        void ConfirmWrist(string readyStage, int role)
+        {
+            Ready(readyStage);
+            for (int i = 1; i <= 20; i++)
+            {
+                time += .025;
+                double lift = .25 * i / 20;
+                TickWrist(role == 0 ? lift : 0, role == 1 ? lift : 0);
+            }
+            for (int i = 0; i < 120 && workflow.Stage.StartsWith("Wrist"); i++)
+            {
+                time += .025;
+                TickWrist(role == 0 ? .25 : 0, role == 1 ? .25 : 0);
+            }
+            Assert.That(
+                workflow.Stage,
+                Is.Not.EqualTo(role == 0 ? "WristLeft" : "WristRight"),
+                workflow.View.problem
+            );
         }
 
         void Calibrate()
@@ -299,9 +388,11 @@ namespace WheelchairSonification.Tests
             Move(0, 0, 0);
             Assert.That(workflow.Stage, Is.EqualTo("Candidate"), workflow.View.problem);
             workflow.Execute("next");
-            Assert.That(workflow.Stage, Is.EqualTo("WristsChoice"));
-            workflow.Execute("skip");
+            ConfirmWrist("WristLeftReady", 0);
+            ConfirmWrist("WristRightReady", 1);
             Assert.That(workflow.Stage, Is.EqualTo("Result"));
+            Assert.That(wizard.Calibration.roles[0].key, Is.EqualTo("fixture-0"));
+            Assert.That(wizard.Calibration.roles[1].key, Is.EqualTo("fixture-1"));
             Assert.That(workflow.View.scope, Is.EqualTo("registration"));
         }
 
@@ -504,8 +595,9 @@ namespace WheelchairSonification.Tests
             workflow.Tick(missing, 1, true, new FeedbackSettings(), .1f);
             var entry = workflow.View.entries.Single(e => e.id == "register");
             Assert.That(entry.enabled, Is.False);
-            Assert.That(entry.reason, Does.Contain("2／3"));
+            Assert.That(entry.reason, Does.Contain("2／5"));
             Assert.Throws<InvalidOperationException>(() => workflow.Execute("register"));
+            // Three trackers are not enough: registration needs all five.
             workflow.Tick(
                 ChairFixture.Frame(1.025, 0, 0, 0, false),
                 1.025,
@@ -513,6 +605,10 @@ namespace WheelchairSonification.Tests
                 new FeedbackSettings(),
                 .1f
             );
+            Assert.That(workflow.View.entries.Single(e => e.id == "register").enabled, Is.False);
+            Assert.Throws<InvalidOperationException>(() => workflow.Execute("register"));
+            time = 1.05;
+            TickWrist(0, 0);
             Assert.That(workflow.View.entries.Single(e => e.id == "register").enabled, Is.True);
             workflow.Execute("register");
             Assert.That(workflow.Stage, Is.EqualTo("Still"));
@@ -758,6 +854,76 @@ namespace WheelchairSonification.Tests
                 workflow.Tick(frame, time, true, new FeedbackSettings(), .1f);
             }
             Assert.That(workflow.Stage, Is.EqualTo("CourseMark2"));
+        }
+
+        [Test]
+        public void WristConfirmsDespiteTrackerJitterAndChairSway()
+        {
+            // Reach the left-wrist stage through registration.
+            workflow.Execute("start");
+            Hold(2.3);
+            Ready("ForwardReady");
+            Move(1, .6, .6);
+            Ready("BackwardReady");
+            Move(0, 0, 0);
+            workflow.Execute("next");
+            Ready("WristLeftReady");
+            // Millimetre jitter on every tracker, alternating each frame:
+            // per-frame speed exceeds the old stillness threshold, so the
+            // old judgement reset forever.
+            Vector3 Jitter(int i) =>
+                new Vector3(
+                    i % 2 == 0 ? .008f : -.008f,
+                    i % 3 == 0 ? .006f : -.004f,
+                    i % 2 == 0 ? -.007f : .007f
+                );
+            for (int i = 1; i <= 20; i++)
+            {
+                time += .025;
+                TickWrist(.25 * i / 20, 0, Jitter, i);
+            }
+            for (int i = 0; i < 160 && workflow.Stage == "WristLeft"; i++)
+            {
+                time += .025;
+                TickWrist(.25, 0, Jitter, i);
+            }
+            Assert.That(workflow.Stage, Is.EqualTo("WristRightReady"), workflow.View.problem);
+            Assert.That(wizard.Calibration.roles[0].key, Is.EqualTo("fixture-0"));
+        }
+
+        [Test]
+        public void SlowlyMovingWristDoesNotConfirm()
+        {
+            workflow.Execute("start");
+            Hold(2.3);
+            Ready("ForwardReady");
+            Move(1, .6, .6);
+            Ready("BackwardReady");
+            Move(0, 0, 0);
+            workflow.Execute("next");
+            Ready("WristLeftReady");
+            // Raise past the movement threshold, then keep drifting up
+            // slowly: the window samples spread beyond 2 cm from their
+            // mean, so this must not confirm as still.
+            for (int i = 1; i <= 20; i++)
+            {
+                time += .025;
+                TickWrist(.25 * i / 20, 0);
+            }
+            for (int i = 1; i <= 160; i++)
+            {
+                time += .025;
+                TickWrist(.25 + .05 * i * .025, 0);
+            }
+            Assert.That(workflow.Stage, Is.EqualTo("WristLeft"));
+            // Stopping after the drift confirms.
+            double lift = .25 + .05 * 160 * .025;
+            for (int i = 0; i < 160 && workflow.Stage == "WristLeft"; i++)
+            {
+                time += .025;
+                TickWrist(lift, 0);
+            }
+            Assert.That(workflow.Stage, Is.EqualTo("WristRightReady"), workflow.View.problem);
         }
 
         [Test]

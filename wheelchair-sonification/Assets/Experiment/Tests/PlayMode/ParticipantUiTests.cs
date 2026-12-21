@@ -127,13 +127,13 @@ namespace WheelchairSonification.Tests
             Assert.That(register.interactable, Is.False);
             Assert.That(
                 xr.PreparationUi.Panel.Find("Detail").GetComponent<TMPro.TMP_Text>().text,
-                Does.Contain("2／3")
+                Does.Contain("2／5")
             );
             xr.PreparationUi.ShowPreview(PreparationWorkflow.Preview("Home"));
             Assert.That(register.interactable, Is.True);
             Assert.That(
                 xr.PreparationUi.Panel.Find("Detail").GetComponent<TMPro.TMP_Text>().text,
-                Does.Not.Contain("2／3")
+                Does.Not.Contain("2／5")
             );
             xr.PreparationUi.ShowPreview(PreparationWorkflow.Preview("Forward"));
             Assert.That(xr.PreparationUi.PanelVisible, Is.False);

@@ -547,7 +547,7 @@ export async function captureConsole(output = join(root, '.local/console-preview
     };
     await capture(
       '35-tracking-wait',
-      '開始不可の理由・追跡中2／3台',
+      '開始不可の理由・追跡中2／5台',
       'setup',
       trackingWait,
       1366,
@@ -555,7 +555,7 @@ export async function captureConsole(output = join(root, '.local/console-preview
     );
     if (
       !(await evaluate(
-        `document.querySelector('#preparation-entries button').disabled&&document.getElementById('preparation-entries').textContent.includes('2／3')`,
+        `document.querySelector('#preparation-entries button').disabled&&document.getElementById('preparation-entries').textContent.includes('2／5')`,
       ))
     )
       throw new Error('追跡待ちの理由がありません。');
