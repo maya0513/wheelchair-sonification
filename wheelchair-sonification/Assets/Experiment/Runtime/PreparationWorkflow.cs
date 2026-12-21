@@ -102,6 +102,24 @@ namespace WheelchairSonification.Runtime
             || Stage == "FreeStopping";
         public string Mode { get; private set; } = "";
         public bool IsFreeSession => Mode == "free";
+        // The course measured in this app session, or null. The course line
+        // is drawn from this record only; an earlier session's record is
+        // kept for the drift comparison and never drawn.
+        public CourseSetupRecord CourseRecord => courseRecord;
+        public bool CourseSetupInProgress =>
+            Stage == "CourseReady" || Stage.StartsWith("CourseMark", StringComparison.Ordinal);
+
+        // The tracking space moved, so the measured course no longer sits
+        // where the record says. The saved files stay as history.
+        public void InvalidateCourse()
+        {
+            if (courseRecord == null && !courseReady)
+                return;
+            courseRecord = null;
+            courseReady = false;
+            courseSummary = "";
+            Notify();
+        }
         public bool Selecting => Stage.EndsWith("Menu", StringComparison.Ordinal);
         public bool ShowLabels =>
             Stage == "Candidate"
@@ -144,6 +162,7 @@ namespace WheelchairSonification.Runtime
         readonly List<(double time, Vector3 position)> courseWindow =
             new List<(double, Vector3)>();
         readonly Vector2[] courseTracking = new Vector2[3];
+        readonly double[] courseHeight = new double[3];
         CourseSetupRecord previousCourse,
             courseRecord;
         CourseMarkerPoint[] courseDefinition;
@@ -936,15 +955,21 @@ namespace WheelchairSonification.Runtime
                 return;
             }
             Vector2 mean = Vector2.zero;
+            double meanY = 0;
             foreach (var p in courseWindow)
+            {
                 mean += new Vector2(p.position.x, p.position.z);
+                meanY += p.position.y;
+            }
             mean /= courseWindow.Count;
+            meanY /= courseWindow.Count;
             courseStill = !courseWindow.Any(p =>
                 Vector2.Distance(new Vector2(p.position.x, p.position.z), mean) > .02f
             );
             if (!courseStill || now - courseWindow[0].time < Settings.stillSeconds * .9)
                 return;
             courseTracking[index] = mean;
+            courseHeight[index] = meanY;
             courseWindow.Clear();
             courseArmed = false;
             courseStill = false;
@@ -989,6 +1014,7 @@ namespace WheelchairSonification.Runtime
                                 fieldX = m.fieldX,
                                 fieldZ = m.fieldZ,
                                 trackingX = courseTracking[i].x,
+                                trackingY = courseHeight[i],
                                 trackingZ = courseTracking[i].y,
                             }
                     )
@@ -1543,7 +1569,7 @@ namespace WheelchairSonification.Runtime
                     return (
                         "コース設定の結果",
                         courseSummary,
-                        "記録はこの来訪のデータに保存されました。アプリを再起動すると、設定し直しが必要です。",
+                        "表示されるコースの線がマーカーに合っているか確認してください。再起動すると設定し直しが必要です。",
                         new[] { A("home", "準備画面へ"), A("wait", "実験待機へ") }
                     );
                 case "Result" when IsFreeSession:

@@ -719,6 +719,14 @@ namespace WheelchairSonification.Tests
             Assert.That(record.residualsM.Max(), Is.LessThan(.01));
             Assert.That(record.previousDriftRmsM, Is.EqualTo(-1));
             Assert.That(File.Exists(Path.Combine(folder, "course-setup-latest.json")), Is.True);
+            // The marker height is kept so the course line can be drawn at
+            // floor level, and the record is available for drawing until
+            // the tracking space moves.
+            Assert.That(record.FloorY, Is.EqualTo(.1).Within(.01));
+            Assert.That(workflow.CourseRecord, Is.Not.Null);
+            workflow.InvalidateCourse();
+            Assert.That(workflow.CourseRecord, Is.Null);
+            Assert.That(workflow.View.courseReady, Is.False);
         }
 
         [Test]

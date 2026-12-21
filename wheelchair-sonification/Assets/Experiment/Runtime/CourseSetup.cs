@@ -6,8 +6,11 @@ using UnityEngine;
 namespace WheelchairSonification.Runtime
 {
     // One course marker: its fixed position on the field and, per setup, the
-    // position measured in the current tracking space. Both are ground-plane
-    // coordinates in metres (x = right, z = forward in each frame).
+    // position measured in the current tracking space. Field and tracking
+    // ground-plane coordinates are in metres (x = right, z = forward in each
+    // frame); trackingY is the measured height, kept so the course line can
+    // be drawn at floor level. Records written before the line was drawn in
+    // the headset have no trackingY and read back as 0.
     [Serializable]
     public sealed class CourseMarkerPoint
     {
@@ -15,6 +18,7 @@ namespace WheelchairSonification.Runtime
         public double fieldX,
             fieldZ,
             trackingX,
+            trackingY,
             trackingZ;
     }
 
@@ -45,6 +49,18 @@ namespace WheelchairSonification.Runtime
                 (float)(sin * tracking.x + cos * tracking.y + tz)
             );
 
+        // Field point back into tracking space, for drawing the course.
+        public Vector2 InverseApply(Vector2 field)
+        {
+            double x = field.x - tx,
+                z = field.y - tz;
+            return new Vector2((float)(cos * x + sin * z), (float)(-sin * x + cos * z));
+        }
+
+        // Floor height in tracking space: the mean height of the tracker
+        // resting flat on the three markers.
+        public double FloorY => markers.Average(m => m.trackingY);
+
         public static CourseSetupRecord LoadLatest(string root)
         {
             try
@@ -70,6 +86,7 @@ namespace WheelchairSonification.Runtime
                         || !double.IsFinite(m.fieldX)
                         || !double.IsFinite(m.fieldZ)
                         || !double.IsFinite(m.trackingX)
+                        || !double.IsFinite(m.trackingY)
                         || !double.IsFinite(m.trackingZ)
                     )
                 )

@@ -248,6 +248,52 @@ namespace WheelchairSonification.Editor
                 xr.Rig.Camera.transform.rotation = Quaternion.Euler(35, 60, 0);
                 xr.PreparationUi.Recenter();
                 ShotImage("44-prep-looking-down", "下を向いた状態でも視線の正面へ再配置");
+                // Course line on a light carpet-grey background, from a
+                // seated eye height looking down at the floor. The record is
+                // synthetic: identity transform, floor 1.1 m below the eye.
+                xr.ShowParticipantPreview("", false);
+                xr.Rig.Camera.fieldOfView = 70;
+                xr.Rig.Camera.backgroundColor = new Color(.75f, .76f, .78f);
+                // Overview from behind and above the start, so the whole
+                // course and the start bar are in frame.
+                xr.Rig.Camera.transform.localPosition = new Vector3(-3, .8f, -3.4f);
+                xr.Rig.Camera.transform.rotation = Quaternion.LookRotation(
+                    new Vector3(0, -1.1f, 1) - xr.Rig.Camera.transform.localPosition
+                );
+                var courseRecord = new CourseSetupRecord
+                {
+                    cos = 1,
+                    sin = 0,
+                    tx = 0,
+                    tz = 0,
+                    residualsM = new[] { .001, .002, .0015 },
+                    markers = CourseDefinition
+                        .Default()
+                        .Select(m => new CourseMarkerPoint
+                        {
+                            id = m.id,
+                            fieldX = m.fieldX,
+                            fieldZ = m.fieldZ,
+                            trackingX = m.fieldX,
+                            trackingY = -1.1,
+                            trackingZ = m.fieldZ,
+                        })
+                        .ToArray(),
+                };
+                xr.Gauge.SetVisible(false);
+                xr.CourseLine.Show(courseRecord, StudyTask.Straight);
+                ShotImage("62-course-line", "線課題のコース線・スタート印");
+                xr.CourseLine.Show(courseRecord, StudyTask.FigureEight);
+                ShotImage("63-course-figure8", "8の字のコース線・右端のスタート印");
+                xr.CourseLine.Show(courseRecord, StudyTask.Straight);
+                xr.Rig.Camera.transform.localPosition = Vector3.zero;
+                xr.Rig.Camera.transform.rotation = Quaternion.Euler(35, 0, 0);
+                xr.Gauge.SetValues(.33, .67);
+                xr.Gauge.SetVisible(true);
+                ShotImage("64-course-line-gauge", "コース線と視覚FBの棒の色の区別");
+                xr.Gauge.SetVisible(false);
+                xr.CourseLine.Hide();
+                xr.Rig.Camera.transform.rotation = Quaternion.identity;
                 MakeContactSheet();
                 AudioSampleExporter.Export(OutputDirectory);
             }

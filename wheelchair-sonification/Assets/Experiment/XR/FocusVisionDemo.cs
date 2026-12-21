@@ -18,6 +18,7 @@ namespace WheelchairSonification.XR
     {
         public FocusVisionRig Rig { get; private set; }
         public XrGauge Gauge { get; private set; }
+        public CourseLineView CourseLine { get; private set; }
         public ResearchController Research { get; private set; }
         public ResearchVisitHost VisitHost { get; private set; }
         public OperatorLink Link { get; private set; }
@@ -50,6 +51,7 @@ namespace WheelchairSonification.XR
             output = GetComponent<DemoController>().Output;
             Rig = new FocusVisionRig(transform);
             Gauge = XrGauge.InstantiateFor(Rig.Camera);
+            CourseLine = new CourseLineView(Rig.TrackingOrigin);
             output.BindGauge(Gauge);
             Research = gameObject.AddComponent<ResearchController>();
             Research.Output = output;
@@ -105,6 +107,7 @@ namespace WheelchairSonification.XR
             if (nativeStarted && !paused && focused)
                 UpdateRuntime();
             Gauge.Follow(Research.Frame, Research.Wizard.Calibration, Rig.TrackingOrigin);
+            UpdateCourseLine();
             if (Rig.TogglePressed)
                 PreparationUi.Toggle();
             if (Rig.RecenterPressed)
@@ -132,6 +135,21 @@ namespace WheelchairSonification.XR
             );
             if (example)
                 PreparationUi.HideForPresentation();
+        }
+
+        // The course line defines the task, so it follows the selected task
+        // in every phase and group once the course has been measured in
+        // this session. See CourseLineGeometry.VisibleTask for the rule.
+        void UpdateCourseLine()
+        {
+            var preparation = VisitHost.Preparation;
+            var task = CourseLineGeometry.VisibleTask(
+                Research.Selection.phase,
+                Research.Selection.task,
+                preparation.CourseRecord != null,
+                preparation.CourseSetupInProgress
+            );
+            CourseLine.Show(preparation.CourseRecord, task);
         }
 
         public void PresentExample(StudyGroup group, double left, double right)
@@ -282,6 +300,7 @@ namespace WheelchairSonification.XR
         private void OnTrackingOriginUpdated(XRInputSubsystem _)
         {
             Gauge.Invalidate();
+            VisitHost.Preparation.InvalidateCourse();
             Research.EyeCalibrationConfirmed = false;
             VisitHost.Suspend("calibration_invalid");
             Research.InvalidateCalibration("tracking_origin_changed_recalibrate");
@@ -361,6 +380,7 @@ namespace WheelchairSonification.XR
             }
             Rig?.Dispose();
             PreparationUi?.Dispose();
+            CourseLine?.Dispose();
         }
     }
 }
