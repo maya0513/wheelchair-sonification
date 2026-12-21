@@ -28,12 +28,12 @@ PCのAP対応は環境の読取りで確認済み。ブラウザーからの手�
 |---|---|
 | [Unity 6000.6：UnityWebRequest](https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Networking.UnityWebRequest.html) | Unity側をHTTPクライアントにする。AndroidでサーバーAPIの互換性を仮定せず、PCへ操作とページ配信を置く |
 | [Unity：insecureHttpOption](https://docs.unity3d.com/6000.6/Documentation/ScriptReference/PlayerSettings-insecureHttpOption.html) | 平文HTTPを許可するPlayer設定。許可しただけで相手の認証や接続先制限が成立するわけではない |
-| [Android：LinkProperties.getRoutes](https://developer.android.com/reference/android/net/LinkProperties#getRoutes())・[接続状態](https://developer.android.com/develop/connectivity/network-ops/reading-network-state) | Wi-Fiの経路からゲートウェイと自アドレス・プレフィックス長を求める。接続先はUDPブロードキャスト探索で見つけ、ゲートウェイはホットスポット時の予備にする。古いgetDhcpInfoや固定のAPアドレスへ依存しない。実機で探索と経路取得を確認する |
+| [Android：LinkProperties.getRoutes](https://developer.android.com/reference/android/net/LinkProperties#getRoutes())・[接続状態](https://developer.android.com/develop/connectivity/network-ops/reading-network-state) | Wi-Fiの経路からゲートウェイと自アドレス・プレフィックス長を求める。接続先はUDP探索（ブロードキャストと、同じ/24の全ホストへのユニキャスト。ブロードキャストを止めるアクセスポイントでも見つかる）で見つけ、ゲートウェイはホットスポット時の予備にする。古いgetDhcpInfoや固定のAPアドレスへ依存しない。実機で探索と経路取得を確認する |
 | [Android：Network security configuration](https://developer.android.com/privacy-and-security/security-config) | cleartextの扱いをManifest・対象SDKと合わせる。実際に生成されたManifestとAPKを検査する |
 | [Node.js 24：HTTP](https://nodejs.org/docs/latest-v24.x/api/http.html) | PCの標準HTTPサーバー、要求・応答とストリーム。アプリの認証・古い命令の扱いは本研究の実装で定める |
 | [Chrome：Headless mode](https://developer.chrome.com/docs/automation-and-testing/headless) | 配布するWeb画面の実描画を撮影。ゴーグルの光学系や無線通信を再現する機能ではない |
 
-PC側の専用コマンド1回起動はユーザー確認済みの方針。実装はPC内だけの操作ページ、接続中Wi-Fiのプライベートアドレスだけの機器用待受け、UDPブロードキャスト探索へのユニキャスト応答（接続先の通知だけ。命令は受け付けない）、装着前の接続承認、命令識別と状態照合、500 ms確認・初期3秒有効期限を採用する。共有ネットワークでは通信が他の端末から見える範囲に入るため、接続承認とペアトークンが境界になる。これらは技術資料を基にした本研究の設計で、メーカーの保証値ではない。
+PC側の専用コマンド1回起動はユーザー確認済みの方針。実装はPC内だけの操作ページ、接続中Wi-Fiのプライベートアドレスだけの機器用待受け、UDP探索へのユニキャスト応答（接続先の通知だけ。命令は受け付けない）、装着前の接続承認、命令識別と状態照合、500 ms確認・初期3秒有効期限を採用する。共有ネットワークでは通信が他の端末から見える範囲に入るため、接続承認とペアトークンが境界になる。これらは技術資料を基にした本研究の設計で、メーカーの保証値ではない。
 
 ブラウザーの有効期限とPC–HMD間の有効期限を順に足して停止が遅れないよう、残り有効時間を伝え、往復時間を保守的に差し引く。実時間の合成入力試験と、実際のWi-Fi・本体で測る停止時間は別の証拠として残す。
 

@@ -70,7 +70,13 @@ namespace WheelchairSonification.Runtime
         // Directed broadcast addresses of the Wi-Fi interfaces, so discovery
         // queries reach the whole subnet even where 255.255.255.255 is not
         // forwarded between clients.
-        public static string[] WifiBroadcastAddresses()
+        public static string[] WifiBroadcastAddresses() => WifiAddresses(true);
+
+        // The headset's own private Wi-Fi addresses, so discovery can ask
+        // every host in the same /24 by unicast where broadcast is dropped.
+        public static string[] WifiLocalAddresses() => WifiAddresses(false);
+
+        static string[] WifiAddresses(bool broadcast)
         {
             var addresses = new List<string>();
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -105,11 +111,13 @@ namespace WheelchairSonification.Runtime
                             using var address = link.Call<AndroidJavaObject>("getAddress");
                             string host = address.Call<string>("getHostAddress");
                             int prefix = link.Call<int>("getPrefixLength");
-                            string broadcast = PrivateV4(host)
-                                ? ConsoleDiscovery.DirectedBroadcast(host, prefix)
-                                : null;
-                            if (broadcast != null && !addresses.Contains(broadcast))
-                                addresses.Add(broadcast);
+                            string found = !PrivateV4(host)
+                                ? null
+                                : broadcast
+                                    ? ConsoleDiscovery.DirectedBroadcast(host, prefix)
+                                    : host;
+                            if (found != null && !addresses.Contains(found))
+                                addresses.Add(found);
                         }
                     }
                 }

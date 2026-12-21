@@ -8,7 +8,9 @@ using System.Threading.Tasks;
 
 namespace WheelchairSonification.Runtime
 {
-    // Finds the operator console on the same Wi-Fi by UDP broadcast. The
+    // Finds the operator console on the same Wi-Fi by UDP: broadcast plus a
+    // unicast query to every host in the local /24, because some access
+    // points drop broadcast between wireless clients. The
     // console answers by unicast to the query sender, so receiving the reply
     // needs no multicast lock. Discovery only yields an address; the pairing
     // approval still gates the HTTP channel, and no command is accepted here.
@@ -76,8 +78,32 @@ namespace WheelchairSonification.Runtime
             string gateway
         ) => endpointOverride ?? discovered ?? gateway;
 
+        // Every host in the /24 around a local address, excluding the
+        // address itself and the network/broadcast ends. Some access
+        // points drop broadcast between wireless clients while unicast
+        // still passes, so discovery also asks each host directly.
+        public static string[] SubnetHosts(string address)
+        {
+            if (
+                !IPAddress.TryParse(address, out var ip)
+                || ip.AddressFamily != AddressFamily.InterNetwork
+                || !AndroidLanGateway.PrivateV4(address)
+            )
+                return Array.Empty<string>();
+            var bytes = ip.GetAddressBytes();
+            var hosts = new List<string>();
+            for (int last = 1; last <= 254; last++)
+            {
+                if (last == bytes[3])
+                    continue;
+                hosts.Add(bytes[0] + "." + bytes[1] + "." + bytes[2] + "." + last);
+            }
+            return hosts.ToArray();
+        }
+
         public static async Task<string> DiscoverAsync(
             IEnumerable<string> broadcastAddresses,
+            IEnumerable<string> localAddresses = null,
             int timeoutMs = 700
         )
         {
@@ -91,11 +117,15 @@ namespace WheelchairSonification.Runtime
                 foreach (var address in broadcastAddresses)
                     if (!string.IsNullOrEmpty(address))
                         targets.Add(address);
+            if (localAddresses != null)
+                foreach (var address in localAddresses)
+                    foreach (var host in SubnetHosts(address))
+                        targets.Add(host);
             foreach (var target in targets)
             {
                 try
                 {
-                    await client.SendAsync(
+                    client.Send(
                         query,
                         query.Length,
                         new IPEndPoint(IPAddress.Parse(target), DiscoveryPort)

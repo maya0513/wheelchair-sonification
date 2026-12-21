@@ -86,7 +86,8 @@ namespace WheelchairSonification.Runtime
                 {
                     lastDiscovery = Time.realtimeSinceStartupAsDouble;
                     var search = ConsoleDiscovery.DiscoverAsync(
-                        AndroidLanGateway.WifiBroadcastAddresses()
+                        AndroidLanGateway.WifiBroadcastAddresses(),
+                        AndroidLanGateway.WifiLocalAddresses()
                     );
                     while (!search.IsCompleted)
                         yield return null;

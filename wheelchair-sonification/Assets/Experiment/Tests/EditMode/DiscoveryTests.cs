@@ -83,6 +83,22 @@ namespace WheelchairSonification.Tests
         }
 
         [Test]
+        public void SubnetHostsCoverTheLocalSlash24ExceptSelfAndEnds()
+        {
+            var hosts = ConsoleDiscovery.SubnetHosts("192.168.11.6");
+            Assert.That(hosts.Length, Is.EqualTo(253));
+            Assert.That(hosts, Does.Contain("192.168.11.1"));
+            Assert.That(hosts, Does.Contain("192.168.11.53"));
+            Assert.That(hosts, Does.Contain("192.168.11.254"));
+            Assert.That(hosts, Does.Not.Contain("192.168.11.6"));
+            Assert.That(hosts, Does.Not.Contain("192.168.11.0"));
+            Assert.That(hosts, Does.Not.Contain("192.168.11.255"));
+            Assert.That(ConsoleDiscovery.SubnetHosts("203.0.113.9"), Is.Empty);
+            Assert.That(ConsoleDiscovery.SubnetHosts("not-an-address"), Is.Empty);
+            Assert.That(ConsoleDiscovery.SubnetHosts(null), Is.Empty);
+        }
+
+        [Test]
         public void EndpointChoicePrefersOverrideThenDiscoveryThenGateway()
         {
             Assert.That(
