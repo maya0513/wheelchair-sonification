@@ -22,6 +22,15 @@ namespace WheelchairSonification.Runtime
 
         public static string Endpoint()
         {
+            string gateway = GatewayAddress();
+            return gateway == null ? null : "http://" + gateway + ":8765";
+        }
+
+        // The Wi-Fi gateway address. Its /24 is the local subnet, so it
+        // also seeds the discovery scan when the headset's own addresses
+        // cannot be read.
+        public static string GatewayAddress()
+        {
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
@@ -56,7 +65,7 @@ namespace WheelchairSonification.Runtime
                             using var gateway = route.Call<AndroidJavaObject>("getGateway");
                             string address = gateway.Call<string>("getHostAddress");
                             if (PrivateV4(address))
-                                return "http://" + address + ":8765";
+                                return address;
                         }
                     }
                 }

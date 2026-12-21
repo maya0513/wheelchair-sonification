@@ -14,6 +14,9 @@ namespace WheelchairSonification.Runtime
         public ResearchVisitHost Host;
         public string PairingCode { get; private set; }
         public bool Paired => !string.IsNullOrEmpty(token);
+        // No console found yet: the preparation screen says so instead
+        // of only showing the pairing code.
+        public bool Searching => !Paired && discovered == null;
         public string Status { get; private set; } = "PCとの接続を待っています。";
         public string EndpointOverride { get; set; }
         private string deviceId,
@@ -85,9 +88,19 @@ namespace WheelchairSonification.Runtime
                 )
                 {
                     lastDiscovery = Time.realtimeSinceStartupAsDouble;
+                    Status = "PCを探しています。";
+                    // Seed the scan with the gateway too, so the subnet
+                    // is still covered if the headset's own addresses
+                    // cannot be read.
+                    var seeds = new System.Collections.Generic.List<string>(
+                        AndroidLanGateway.WifiLocalAddresses()
+                    );
+                    string gateway = AndroidLanGateway.GatewayAddress();
+                    if (gateway != null && !seeds.Contains(gateway))
+                        seeds.Add(gateway);
                     var search = ConsoleDiscovery.DiscoverAsync(
                         AndroidLanGateway.WifiBroadcastAddresses(),
-                        AndroidLanGateway.WifiLocalAddresses()
+                        seeds
                     );
                     while (!search.IsCompleted)
                         yield return null;

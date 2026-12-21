@@ -217,11 +217,19 @@ namespace WheelchairSonification.XR
                 Recenter();
         }
 
-        public void Render(bool paired, string code, bool ready, bool connectionMismatch = false)
+        public void Render(
+            bool paired,
+            string code,
+            bool ready,
+            bool connectionMismatch = false,
+            bool searching = false
+        )
         {
             RenderState(host.Preparation.View, paired, code, ready, host.Research.Active);
             if (!paired && connectionMismatch)
                 connection.text = "PC側も同じ版へ更新してください";
+            else if (!paired && searching)
+                connection.text = "PCを探しています（番号 " + code + "）";
         }
 
         void RenderState(

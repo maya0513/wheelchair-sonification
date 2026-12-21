@@ -1,3 +1,8 @@
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using WheelchairSonification.Runtime;
 
@@ -96,6 +101,57 @@ namespace WheelchairSonification.Tests
             Assert.That(ConsoleDiscovery.SubnetHosts("203.0.113.9"), Is.Empty);
             Assert.That(ConsoleDiscovery.SubnetHosts("not-an-address"), Is.Empty);
             Assert.That(ConsoleDiscovery.SubnetHosts(null), Is.Empty);
+        }
+
+        [Test]
+        public void TargetsFromGatewaySeedCoverTheConsoleHost()
+        {
+            // Own addresses unreadable: the gateway seed alone must still
+            // scan the subnet, including a console at 192.168.11.53.
+            var targets = ConsoleDiscovery.Targets(
+                new[] { "192.168.11.255" },
+                new[] { "192.168.11.1" }
+            );
+            Assert.That(targets, Does.Contain("192.168.11.53"));
+            Assert.That(targets, Does.Contain("192.168.11.255"));
+            Assert.That(targets, Does.Contain("255.255.255.255"));
+            Assert.That(targets, Does.Not.Contain("192.168.11.1"));
+            Assert.That(
+                ConsoleDiscovery.Targets(null, null),
+                Is.EqualTo(new[] { "255.255.255.255" })
+            );
+        }
+
+        [Test]
+        public async Task ReplyAfterReceiveErrorIsStillAccepted()
+        {
+            // Nonexistent scan targets answer with ICMP errors that fault
+            // the receive; the console's reply after them must still land.
+            const string nonce = "0123456789abcdef";
+            int calls = 0;
+            Task<UdpReceiveResult> Receive()
+            {
+                calls++;
+                if (calls <= 3)
+                    return Task.FromException<UdpReceiveResult>(
+                        new SocketException((int)SocketError.ConnectionReset)
+                    );
+                return Task.FromResult(
+                    new UdpReceiveResult(
+                        Encoding.UTF8.GetBytes(
+                            "wheelchair-sonification/console/1 " + nonce + " 8765"
+                        ),
+                        new IPEndPoint(IPAddress.Parse("192.168.11.53"), 8766)
+                    )
+                );
+            }
+            string endpoint = await ConsoleDiscovery.ReceiveReplyAsync(
+                Receive,
+                nonce,
+                DateTime.UtcNow.AddSeconds(5)
+            );
+            Assert.That(endpoint, Is.EqualTo("http://192.168.11.53:8765"));
+            Assert.That(calls, Is.EqualTo(4));
         }
 
         [Test]

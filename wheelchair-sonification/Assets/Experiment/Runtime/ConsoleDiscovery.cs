@@ -101,10 +101,33 @@ namespace WheelchairSonification.Runtime
             return hosts.ToArray();
         }
 
+        // Every address a discovery round asks: broadcast, plus every host
+        // in the /24 around each seed address. Seeds are the headset's own
+        // Wi-Fi addresses and, as a fallback when those cannot be read,
+        // the gateway address, whose /24 is the same subnet.
+        public static string[] Targets(
+            IEnumerable<string> broadcastAddresses,
+            IEnumerable<string> seedAddresses
+        )
+        {
+            var targets = new HashSet<string> { "255.255.255.255" };
+            if (broadcastAddresses != null)
+                foreach (var address in broadcastAddresses)
+                    if (!string.IsNullOrEmpty(address))
+                        targets.Add(address);
+            if (seedAddresses != null)
+                foreach (var address in seedAddresses)
+                    foreach (var host in SubnetHosts(address))
+                        targets.Add(host);
+            var result = new string[targets.Count];
+            targets.CopyTo(result);
+            return result;
+        }
+
         public static async Task<string> DiscoverAsync(
             IEnumerable<string> broadcastAddresses,
             IEnumerable<string> localAddresses = null,
-            int timeoutMs = 700
+            int timeoutMs = 2000
         )
         {
             string nonce = NewNonce();
@@ -112,15 +135,7 @@ namespace WheelchairSonification.Runtime
             client.EnableBroadcast = true;
             client.Client.Bind(new IPEndPoint(IPAddress.Any, 0));
             byte[] query = Encoding.UTF8.GetBytes(BuildQuery(nonce));
-            var targets = new HashSet<string> { "255.255.255.255" };
-            if (broadcastAddresses != null)
-                foreach (var address in broadcastAddresses)
-                    if (!string.IsNullOrEmpty(address))
-                        targets.Add(address);
-            if (localAddresses != null)
-                foreach (var address in localAddresses)
-                    foreach (var host in SubnetHosts(address))
-                        targets.Add(host);
+            var targets = Targets(broadcastAddresses, localAddresses);
             foreach (var target in targets)
             {
                 try
@@ -135,21 +150,37 @@ namespace WheelchairSonification.Runtime
                 { /* Other targets may still reach the console. */
                 }
             }
-            var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+            return await ReceiveReplyAsync(
+                () => client.ReceiveAsync(),
+                nonce,
+                DateTime.UtcNow.AddMilliseconds(timeoutMs)
+            );
+        }
+
+        // Waits for the console's reply until the deadline. Asking hosts
+        // that do not exist brings ICMP errors back on the socket; they
+        // say nothing about the console, so a receive error does not end
+        // the round before its reply can arrive.
+        public static async Task<string> ReceiveReplyAsync(
+            Func<Task<UdpReceiveResult>> receive,
+            string nonce,
+            DateTime deadline
+        )
+        {
             while (DateTime.UtcNow < deadline)
             {
-                var receive = client.ReceiveAsync();
-                var finished = await Task.WhenAny(receive, Task.Delay(deadline - DateTime.UtcNow));
-                if (finished != receive)
+                var pending = receive();
+                var finished = await Task.WhenAny(pending, Task.Delay(deadline - DateTime.UtcNow));
+                if (finished != pending)
                     break;
                 UdpReceiveResult result;
                 try
                 {
-                    result = await receive;
+                    result = await pending;
                 }
                 catch (Exception)
                 {
-                    break;
+                    continue;
                 }
                 string text = Encoding.UTF8.GetString(result.Buffer);
                 if (
