@@ -307,6 +307,25 @@
               「練習のときのことを思い出して答えてください。6つの質問に、それぞれ0から100の数字で答えてもらいます。0が一番低く、100が一番高いという意味です。だいたいの感覚で構いません。10刻みくらいで答えてください。」
             </p>
             <div id="scales"></div>
+            <div style="margin-top: 2rem">
+              <h3>VR酔い（NASA-TLXとは別に記録）</h3>
+              <p class="read-aloud">
+                「最後に、ゴーグルを付けている間の酔いや気持ち悪さについて聞きます。0がまったくなし、100がとても強い、として、数字で答えてください。」
+              </p>
+              <div class="scale-item">
+                <div>
+                  <strong>酔い・不快感</strong>
+                  <span class="hint">0：まったくなし ／ 100：とても強い</span>
+                </div>
+                <input
+                  id="vr-sickness"
+                  type="number"
+                  min="0"
+                  max="100"
+                  aria-label="酔い・不快感"
+                />
+              </div>
+            </div>
             <p class="read-aloud">
               「最後に、目・耳・腕の疲れ、酔いや不快な感じ、漕ぎ方で気付いたこと、音や表示の使いやすさについて、何かあれば教えてください。」
             </p>

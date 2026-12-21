@@ -398,9 +398,20 @@ click('save-questionnaire', async () => {
   const values = labels.map((_, i) =>
     $('scale-' + i).value === '' ? null : Number($('scale-' + i).value),
   );
-  if (values.some((x) => x !== null && (!Number.isFinite(x) || x < 0 || x > 100)))
+  // VR sickness is recorded separately from the NASA-TLX values.
+  const vrSickness =
+    $('vr-sickness').value === '' ? null : Number($('vr-sickness').value);
+  if (
+    [...values, vrSickness].some(
+      (x) => x !== null && (!Number.isFinite(x) || x < 0 || x > 100),
+    )
+  )
     throw new Error('尺度は0–100、未回答は空欄にしてください。');
-  await saveEntry('questionnaire', { values, notes: $('question-notes').value });
+  await saveEntry('questionnaire', {
+    values,
+    vrSickness,
+    notes: $('question-notes').value,
+  });
   message('質問紙をPCへ保存しました。');
 });
 for (const modality of ['Auditory', 'Visual']) {
