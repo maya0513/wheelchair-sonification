@@ -54,7 +54,7 @@ namespace WheelchairSonification.XR
             title = XrUi.Text(panel, "Heading", "準備とチェック", 40, 4, 920, 86, 56);
             instruction = XrUi.Text(panel, "Instruction", "", 40, 222, 920, 144, 48);
             detail = XrUi.Text(panel, "Detail", "", 40, 370, 920, 108, 36);
-            connection = XrUi.Text(panel, "Connection", "", 40, 644, 700, 50, 32);
+            connection = XrUi.Text(panel, "Connection", "", 40, 644, 710, 50, 32);
             for (int i = 0; i < 5; i++)
             {
                 int slot = i;
@@ -222,14 +222,27 @@ namespace WheelchairSonification.XR
             string code,
             bool ready,
             bool connectionMismatch = false,
-            bool searching = false
+            bool searching = false,
+            string connectionStatus = null
         )
         {
             RenderState(host.Preparation.View, paired, code, ready, host.Research.Active);
+            // A failed hello replaces the pairing code at the bottom: the
+            // code cannot be approved until hello gets through, and the
+            // destination in the message is what separates the causes.
+            bool failed =
+                !paired
+                && !connectionMismatch
+                && !searching
+                && connectionStatus != null
+                && connectionStatus.Contains("確認できません");
+            connection.fontSize = failed ? 26 : 32;
             if (!paired && connectionMismatch)
                 connection.text = "PC側も同じ版へ更新してください";
             else if (!paired && searching)
                 connection.text = "PCを探しています（番号 " + code + "）";
+            else if (failed)
+                connection.text = connectionStatus;
         }
 
         void RenderState(

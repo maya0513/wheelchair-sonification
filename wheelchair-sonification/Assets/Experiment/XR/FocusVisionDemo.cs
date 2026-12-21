@@ -132,7 +132,8 @@ namespace WheelchairSonification.XR
                 Link.PairingCode ?? "------",
                 ready,
                 Link.Status.Contains("形式"),
-                Link.Searching
+                Link.Searching,
+                Link.Status
             );
             if (example)
                 PreparationUi.HideForPresentation();

@@ -14,9 +14,11 @@ namespace WheelchairSonification.Runtime
         public ResearchVisitHost Host;
         public string PairingCode { get; private set; }
         public bool Paired => !string.IsNullOrEmpty(token);
-        // No console found yet: the preparation screen says so instead
-        // of only showing the pairing code.
-        public bool Searching => !Paired && discovered == null;
+        // No destination chosen yet: the preparation screen says it is
+        // searching instead of only showing the pairing code. Once an
+        // endpoint exists (discovered or the gateway fallback), a failed
+        // hello must stay visible rather than revert to searching.
+        public bool Searching => !Paired && endpoint == null;
         public string Status { get; private set; } = "PCとの接続を待っています。";
         public string EndpointOverride { get; set; }
         private string deviceId,
@@ -198,7 +200,11 @@ namespace WheelchairSonification.Runtime
                         Status =
                             request.responseCode == 409
                                 ? "PCとアプリの通信形式が異なります。同じ版のコンソールを使ってください。"
-                                : "PCとの通信を確認できません。";
+                                : ConsoleDiscovery.FailureStatus(
+                                    endpoint,
+                                    discovered,
+                                    EndpointOverride
+                                );
                         if (request.responseCode == 401)
                             token = null;
                     }

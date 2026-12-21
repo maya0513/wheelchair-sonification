@@ -155,6 +155,38 @@ namespace WheelchairSonification.Tests
         }
 
         [Test]
+        public void FailureStatusNamesDestinationAndHowItWasChosen()
+        {
+            Assert.That(
+                ConsoleDiscovery.FailureStatus(
+                    "http://192.168.11.53:8765",
+                    "http://192.168.11.53:8765"
+                ),
+                Is.EqualTo("PCとの通信を確認できません（192.168.11.53、検出）。")
+            );
+            Assert.That(
+                ConsoleDiscovery.FailureStatus("http://10.42.0.1:8765", null),
+                Is.EqualTo("PCとの通信を確認できません（10.42.0.1、ゲートウェイ経由）。")
+            );
+            Assert.That(
+                ConsoleDiscovery.FailureStatus(
+                    "http://192.168.11.99:8765",
+                    "http://192.168.11.53:8765",
+                    "http://192.168.11.99:8765"
+                ),
+                Is.EqualTo("PCとの通信を確認できません（192.168.11.99、指定先）。")
+            );
+            Assert.That(
+                ConsoleDiscovery.FailureStatus(null, null),
+                Is.EqualTo("PCとの通信を確認できません。")
+            );
+            Assert.That(
+                ConsoleDiscovery.FailureStatus("http://203.0.113.9:8765", null),
+                Is.EqualTo("PCとの通信を確認できません。")
+            );
+        }
+
+        [Test]
         public void EndpointChoicePrefersOverrideThenDiscoveryThenGateway()
         {
             Assert.That(

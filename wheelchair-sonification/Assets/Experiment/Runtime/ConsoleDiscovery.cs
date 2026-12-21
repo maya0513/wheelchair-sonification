@@ -78,6 +78,33 @@ namespace WheelchairSonification.Runtime
             string gateway
         ) => endpointOverride ?? discovered ?? gateway;
 
+        // Short failure line for the headset screen. Naming the destination
+        // and how it was chosen separates the cases in one look: a gateway
+        // address means discovery never answered (the PC firewall may be
+        // dropping the queries), while a discovered address means discovery
+        // answered but the HTTP hello did not get through.
+        public static string FailureStatus(
+            string endpoint,
+            string discovered,
+            string endpointOverride = null
+        )
+        {
+            string host = null;
+            if (
+                endpoint != null
+                && Uri.TryCreate(endpoint, UriKind.Absolute, out var uri)
+                && AndroidLanGateway.PrivateV4(uri.Host)
+            )
+                host = uri.Host;
+            if (host == null)
+                return "PCとの通信を確認できません。";
+            string via =
+                endpointOverride != null && endpoint == endpointOverride ? "指定先"
+                : endpoint == discovered ? "検出"
+                : "ゲートウェイ経由";
+            return "PCとの通信を確認できません（" + host + "、" + via + "）。";
+        }
+
         // Every host in the /24 around a local address, excluding the
         // address itself and the network/broadcast ends. Some access
         // points drop broadcast between wireless clients while unicast
