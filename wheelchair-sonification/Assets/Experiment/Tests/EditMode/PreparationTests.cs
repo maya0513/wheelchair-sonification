@@ -820,6 +820,24 @@ namespace WheelchairSonification.Tests
             // the tracking space moves.
             Assert.That(record.FloorY, Is.EqualTo(.1).Within(.01));
             Assert.That(workflow.CourseRecord, Is.Not.Null);
+            // The preparation screens toggle the drawn course shape
+            // without touching the PC task selection.
+            Assert.That(workflow.CoursePreviewTask, Is.EqualTo(StudyTask.Straight));
+            Assert.That(
+                workflow.View.actions.Single(a => a.id == "courseLine").label,
+                Is.EqualTo("コース線：線課題")
+            );
+            workflow.Execute("courseLine");
+            Assert.That(workflow.CoursePreviewTask, Is.EqualTo(StudyTask.FigureEight));
+            Assert.That(
+                workflow.View.actions.Single(a => a.id == "courseLine").label,
+                Is.EqualTo("コース線：8の字")
+            );
+            workflow.Execute("home");
+            Assert.That(
+                workflow.View.actions.Select(a => a.id),
+                Does.Contain("courseLine")
+            );
             workflow.InvalidateCourse();
             Assert.That(workflow.CourseRecord, Is.Null);
             Assert.That(workflow.View.courseReady, Is.False);

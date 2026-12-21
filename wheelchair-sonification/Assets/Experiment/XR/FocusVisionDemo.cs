@@ -137,9 +137,12 @@ namespace WheelchairSonification.XR
                 PreparationUi.HideForPresentation();
         }
 
-        // The course line defines the task, so it follows the selected task
-        // in every phase and group once the course has been measured in
-        // this session. See CourseLineGeometry.VisibleTask for the rule.
+        // The course line defines the task, so during a trial it follows
+        // the selected task in every phase and group once the course has
+        // been measured in this session. On the preparation screens the
+        // shape toggled there is drawn instead, so the measured course
+        // can be checked before the experiment. See
+        // CourseLineGeometry.VisibleTask for the rule.
         void UpdateCourseLine()
         {
             var preparation = VisitHost.Preparation;
@@ -147,7 +150,8 @@ namespace WheelchairSonification.XR
                 Research.Selection.phase,
                 Research.Selection.task,
                 preparation.CourseRecord != null,
-                preparation.CourseSetupInProgress
+                preparation.CourseSetupInProgress,
+                Research.Active ? StudyTask.None : preparation.CoursePreviewTask
             );
             CourseLine.Show(preparation.CourseRecord, task);
         }

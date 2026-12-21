@@ -300,10 +300,14 @@ namespace WheelchairSonification.XR
                     : state.instruction.Length > 19 ? 40
                     : 48;
                 bool grid = state.actions.Length > 2;
+                // A two-row grid leaves room below the text, so keep the
+                // instruction and detail at full height there; only the
+                // three-row menu needs the compact text area.
+                bool compact = grid && state.actions.Length > 4;
                 instruction.rectTransform.anchoredPosition = new Vector2(40, -222);
-                instruction.rectTransform.sizeDelta = new Vector2(920, grid ? 72 : 144);
-                detail.rectTransform.anchoredPosition = new Vector2(40, grid ? -298 : -370);
-                detail.rectTransform.sizeDelta = new Vector2(920, grid ? 54 : 108);
+                instruction.rectTransform.sizeDelta = new Vector2(920, compact ? 72 : 144);
+                detail.rectTransform.anchoredPosition = new Vector2(40, compact ? -298 : -370);
+                detail.rectTransform.sizeDelta = new Vector2(920, compact ? 54 : 108);
                 detail.text =
                     !string.IsNullOrEmpty(state.problem) && state.stage != "Paused" ? state.problem
                     : !string.IsNullOrEmpty(localProblem) ? localProblem
@@ -315,7 +319,10 @@ namespace WheelchairSonification.XR
                     {
                         var rect = (RectTransform)buttons[i].transform;
                         rect.anchoredPosition = grid
-                            ? new Vector2(40 + i % 2 * 476, -(360 + i / 2 * 80))
+                            ? new Vector2(
+                                40 + i % 2 * 476,
+                                -((compact ? 360 : 486) + i / 2 * 80)
+                            )
                             : new Vector2(40, -(486 + i * 80));
                         rect.sizeDelta = new Vector2(grid ? 444 : 920, 72);
                         var labelRect = buttons[i].GetComponentInChildren<TMP_Text>().rectTransform;

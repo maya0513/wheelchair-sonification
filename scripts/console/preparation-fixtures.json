@@ -6,7 +6,7 @@
             "stage": "Home",
             "title": "準備とチェック",
             "instruction": "上から、行うことを選びます",
-            "detail": "登録・動作・出力を個別に確認できます。",
+            "detail": "登録・動作・出力を個別に確認できます。コース設定はまだ行われていません。",
             "problem": "",
             "technicalProblem": "",
             "directory": "",
@@ -17,6 +17,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -30,6 +32,12 @@
                 "synthetic-4"
             ],
             "actions": [
+                {
+                    "id": "alignDisplay",
+                    "label": "表示を合わせ直す",
+                    "reason": "",
+                    "enabled": true
+                },
                 {
                     "id": "wait",
                     "label": "実験を待つ",
@@ -61,6 +69,12 @@
                     "label": "自由走行",
                     "reason": "",
                     "enabled": true
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "",
+                    "enabled": true
                 }
             ],
             "results": [
@@ -82,7 +96,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -156,6 +170,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -187,6 +203,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -261,6 +279,12 @@
                     "label": "自由走行",
                     "reason": "",
                     "enabled": true
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "",
+                    "enabled": true
                 }
             ],
             "results": [
@@ -282,7 +306,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -356,6 +380,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -376,7 +402,7 @@
             "stage": "FeedbackMenu",
             "title": "FB検査",
             "instruction": "止まったまま、見本を確かめます",
-            "detail": "視覚は先に表示位置を合わせます。",
+            "detail": "視覚の見本には、表示位置合わせが必要です。",
             "problem": "",
             "technicalProblem": "",
             "directory": "",
@@ -387,6 +413,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -400,6 +428,12 @@
                 "synthetic-4"
             ],
             "actions": [
+                {
+                    "id": "alignDisplay",
+                    "label": "表示を合わせ直す",
+                    "reason": "",
+                    "enabled": true
+                },
                 {
                     "id": "check.visual",
                     "label": "視覚の見本",
@@ -437,6 +471,12 @@
                     "label": "自由走行",
                     "reason": "",
                     "enabled": true
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "",
+                    "enabled": true
                 }
             ],
             "results": [
@@ -458,7 +498,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -532,6 +572,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -552,7 +594,7 @@
             "stage": "FreeMenu",
             "title": "自由走行・保存なし",
             "instruction": "実際の車輪の速さを返します",
-            "detail": "停止中に選択。メニューでFBを終了。",
+            "detail": "視覚で走るには、表示位置合わせが必要です。",
             "problem": "",
             "technicalProblem": "",
             "directory": "",
@@ -563,6 +605,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -576,6 +620,12 @@
                 "synthetic-4"
             ],
             "actions": [
+                {
+                    "id": "alignDisplay",
+                    "label": "表示を合わせ直す",
+                    "reason": "",
+                    "enabled": true
+                },
                 {
                     "id": "freeVisual",
                     "label": "視覚で走る",
@@ -613,12 +663,20 @@
                     "label": "自由走行",
                     "reason": "",
                     "enabled": true
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "",
+                    "enabled": true
                 }
             ],
             "results": [],
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -650,6 +708,8 @@
             "moving": true,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -687,12 +747,20 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [],
-            "leftRps": 0.45,
-            "rightRps": 0.9,
+            "leftRps": 0.225,
+            "rightRps": 0.6,
             "speedValid": true,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -724,6 +792,8 @@
             "moving": true,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": true,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -761,12 +831,565 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [],
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
+            "settings": {
+                "stillSeconds": 2.0,
+                "minimumTravelMeters": 0.5,
+                "minimumRotationDegrees": 45.0,
+                "minimumAxisCoherence": 0.8,
+                "minimumValidRatio": 0.95,
+                "motionTimeoutSeconds": 40.0,
+                "stillSpeedMeters": 0.04,
+                "stillAngularDegrees": 8.0,
+                "maximumBodyRotationDegrees": 12.0,
+                "minimumWheelSeparationMeters": 0.2,
+                "maximumAxisForwardDot": 0.4,
+                "maximumReturnAxisAngleDegrees": 20.0
+            }
+        },
+        {
+            "checkId": "preview-only",
+            "stage": "CourseReady",
+            "title": "コース設定",
+            "instruction": "車体トラッカーを外して、スタート地点へ持って行きます",
+            "detail": "登録・校正は変わりません。底面中心をマーカー中心に合わせ、平らに置きます。",
+            "problem": "",
+            "technicalProblem": "",
+            "directory": "",
+            "scope": "registration",
+            "mode": "course",
+            "freeGroup": "Visual",
+            "active": true,
+            "moving": false,
+            "showLabels": true,
+            "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
+            "physicalAccuracyVerified": false,
+            "manualRole": -1,
+            "requiredTracked": 3,
+            "wristTracked": 2,
+            "step": 6,
+            "proposedBindings": [
+                "synthetic-0",
+                "synthetic-1",
+                "synthetic-2",
+                "synthetic-3",
+                "synthetic-4"
+            ],
+            "actions": [
+                {
+                    "id": "next",
+                    "label": "準備できた・始める",
+                    "reason": "",
+                    "enabled": true
+                }
+            ],
+            "entries": [
+                {
+                    "id": "register",
+                    "label": "トラッカー登録",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "motion",
+                    "label": "動作確認",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "feedback",
+                    "label": "FB検査",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "free",
+                    "label": "自由走行",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                }
+            ],
+            "results": [
+                {
+                    "id": "roles",
+                    "label": "役割の照合",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "axes",
+                    "label": "前後進と回転軸",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "wrists",
+                    "label": "手首の記録",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "still",
+                    "label": "静止",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "forward",
+                    "label": "前進",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "backward",
+                    "label": "後退",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "left",
+                    "label": "左旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "right",
+                    "label": "右旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "visual",
+                    "label": "表示の見え方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "audio",
+                    "label": "音の聞こえ方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "storage",
+                    "label": "チェック記録の保存",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                }
+            ],
+            "leftRps": 0.0,
+            "rightRps": 0.0,
+            "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
+            "settings": {
+                "stillSeconds": 2.0,
+                "minimumTravelMeters": 0.5,
+                "minimumRotationDegrees": 45.0,
+                "minimumAxisCoherence": 0.8,
+                "minimumValidRatio": 0.95,
+                "motionTimeoutSeconds": 40.0,
+                "stillSpeedMeters": 0.04,
+                "stillAngularDegrees": 8.0,
+                "maximumBodyRotationDegrees": 12.0,
+                "minimumWheelSeparationMeters": 0.2,
+                "maximumAxisForwardDot": 0.4,
+                "maximumReturnAxisAngleDegrees": 20.0
+            }
+        },
+        {
+            "checkId": "preview-only",
+            "stage": "CourseMark1",
+            "title": "コース設定 1／3",
+            "instruction": "車体トラッカーをスタート地点に置いてください",
+            "detail": "車体トラッカーを持って移動してください。",
+            "problem": "",
+            "technicalProblem": "",
+            "directory": "",
+            "scope": "registration",
+            "mode": "course",
+            "freeGroup": "Visual",
+            "active": true,
+            "moving": false,
+            "showLabels": true,
+            "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
+            "physicalAccuracyVerified": false,
+            "manualRole": -1,
+            "requiredTracked": 3,
+            "wristTracked": 2,
+            "step": 6,
+            "proposedBindings": [
+                "synthetic-0",
+                "synthetic-1",
+                "synthetic-2",
+                "synthetic-3",
+                "synthetic-4"
+            ],
+            "actions": [],
+            "entries": [
+                {
+                    "id": "register",
+                    "label": "トラッカー登録",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "motion",
+                    "label": "動作確認",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "feedback",
+                    "label": "FB検査",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "free",
+                    "label": "自由走行",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                }
+            ],
+            "results": [
+                {
+                    "id": "roles",
+                    "label": "役割の照合",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "axes",
+                    "label": "前後進と回転軸",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "wrists",
+                    "label": "手首の記録",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "still",
+                    "label": "静止",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "forward",
+                    "label": "前進",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "backward",
+                    "label": "後退",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "left",
+                    "label": "左旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "right",
+                    "label": "右旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "visual",
+                    "label": "表示の見え方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "audio",
+                    "label": "音の聞こえ方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "storage",
+                    "label": "チェック記録の保存",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                }
+            ],
+            "leftRps": 0.0,
+            "rightRps": 0.0,
+            "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
+            "settings": {
+                "stillSeconds": 2.0,
+                "minimumTravelMeters": 0.5,
+                "minimumRotationDegrees": 45.0,
+                "minimumAxisCoherence": 0.8,
+                "minimumValidRatio": 0.95,
+                "motionTimeoutSeconds": 40.0,
+                "stillSpeedMeters": 0.04,
+                "stillAngularDegrees": 8.0,
+                "maximumBodyRotationDegrees": 12.0,
+                "minimumWheelSeparationMeters": 0.2,
+                "maximumAxisForwardDot": 0.4,
+                "maximumReturnAxisAngleDegrees": 20.0
+            }
+        },
+        {
+            "checkId": "preview-only",
+            "stage": "Result",
+            "title": "コース設定の結果",
+            "instruction": "残差 M1 0.4 cm・M2 0.7 cm・M3 0.5 cm\n前回とのずれ 3.2 cm（RMS）",
+            "detail": "表示されるコースの線がマーカーに合っているか確認してください。再起動すると設定し直しが必要です。",
+            "problem": "",
+            "technicalProblem": "",
+            "directory": "",
+            "scope": "registration",
+            "mode": "course",
+            "freeGroup": "Visual",
+            "active": false,
+            "moving": false,
+            "showLabels": false,
+            "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
+            "physicalAccuracyVerified": false,
+            "manualRole": -1,
+            "requiredTracked": 3,
+            "wristTracked": 2,
+            "step": 6,
+            "proposedBindings": [
+                "synthetic-0",
+                "synthetic-1",
+                "synthetic-2",
+                "synthetic-3",
+                "synthetic-4"
+            ],
+            "actions": [
+                {
+                    "id": "courseLine",
+                    "label": "コース線：線課題",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "home",
+                    "label": "準備画面へ",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "wait",
+                    "label": "実験待機へ",
+                    "reason": "",
+                    "enabled": true
+                }
+            ],
+            "entries": [
+                {
+                    "id": "register",
+                    "label": "トラッカー登録",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "motion",
+                    "label": "動作確認",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "feedback",
+                    "label": "FB検査",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "free",
+                    "label": "自由走行",
+                    "reason": "",
+                    "enabled": true
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "",
+                    "enabled": true
+                }
+            ],
+            "results": [
+                {
+                    "id": "roles",
+                    "label": "役割の照合",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "axes",
+                    "label": "前後進と回転軸",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "wrists",
+                    "label": "手首の記録",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "still",
+                    "label": "静止",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "forward",
+                    "label": "前進",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "backward",
+                    "label": "後退",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "left",
+                    "label": "左旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "right",
+                    "label": "右旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "visual",
+                    "label": "表示の見え方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "audio",
+                    "label": "音の聞こえ方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "storage",
+                    "label": "チェック記録の保存",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                }
+            ],
+            "leftRps": 0.0,
+            "rightRps": 0.0,
+            "speedValid": false,
+            "courseReady": true,
+            "courseSummary": "残差 M1 0.4 cm・M2 0.7 cm・M3 0.5 cm\n前回とのずれ 3.2 cm（RMS）",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -798,6 +1421,8 @@
             "moving": true,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -835,6 +1460,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -856,7 +1487,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -930,6 +1561,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -961,6 +1594,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -1005,6 +1640,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -1026,7 +1667,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -1100,6 +1741,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -1131,6 +1774,8 @@
             "moving": true,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -1168,6 +1813,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -1189,7 +1840,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -1263,6 +1914,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -1294,6 +1947,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -1338,6 +1993,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -1359,7 +2020,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -1433,6 +2094,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -1464,6 +2127,8 @@
             "moving": false,
             "showLabels": true,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -1514,6 +2179,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -1535,7 +2206,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -1609,6 +2280,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -1640,6 +2313,8 @@
             "moving": false,
             "showLabels": true,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": 2,
             "requiredTracked": 3,
@@ -1677,6 +2352,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -1698,7 +2379,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -1772,6 +2453,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -1789,10 +2472,10 @@
         },
         {
             "checkId": "preview-only",
-            "stage": "WristsChoice",
-            "title": "手首の追加確認",
-            "instruction": "手首のトラッカーも使いますか？",
-            "detail": "手首は動きの記録用。走行FBは3台で確認できます。",
+            "stage": "WristLeftReady",
+            "title": "手首の確認",
+            "instruction": "左手を大きく上げ下げしてください",
+            "detail": "反対の手と車いすは止めたままにします。",
             "problem": "",
             "technicalProblem": "",
             "directory": "",
@@ -1803,6 +2486,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -1818,13 +2503,7 @@
             "actions": [
                 {
                     "id": "next",
-                    "label": "手首も確認する",
-                    "reason": "",
-                    "enabled": true
-                },
-                {
-                    "id": "skip",
-                    "label": "今回は省略する",
+                    "label": "準備できた・始める",
                     "reason": "",
                     "enabled": true
                 }
@@ -1853,6 +2532,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -1874,7 +2559,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -1948,6 +2633,181 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
+            "settings": {
+                "stillSeconds": 2.0,
+                "minimumTravelMeters": 0.5,
+                "minimumRotationDegrees": 45.0,
+                "minimumAxisCoherence": 0.8,
+                "minimumValidRatio": 0.95,
+                "motionTimeoutSeconds": 40.0,
+                "stillSpeedMeters": 0.04,
+                "stillAngularDegrees": 8.0,
+                "maximumBodyRotationDegrees": 12.0,
+                "minimumWheelSeparationMeters": 0.2,
+                "maximumAxisForwardDot": 0.4,
+                "maximumReturnAxisAngleDegrees": 20.0
+            }
+        },
+        {
+            "checkId": "preview-only",
+            "stage": "WristLeft",
+            "title": "手首の確認",
+            "instruction": "左手を大きく上げ下げしてください",
+            "detail": "動かしたら止めてお待ちください。",
+            "problem": "",
+            "technicalProblem": "",
+            "directory": "",
+            "scope": "registration",
+            "mode": "registration",
+            "freeGroup": "Visual",
+            "active": true,
+            "moving": true,
+            "showLabels": false,
+            "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
+            "physicalAccuracyVerified": false,
+            "manualRole": -1,
+            "requiredTracked": 3,
+            "wristTracked": 2,
+            "step": 3,
+            "proposedBindings": [
+                "synthetic-0",
+                "synthetic-1",
+                "synthetic-2",
+                "synthetic-3",
+                "synthetic-4"
+            ],
+            "actions": [],
+            "entries": [
+                {
+                    "id": "register",
+                    "label": "トラッカー登録",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "motion",
+                    "label": "動作確認",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "feedback",
+                    "label": "FB検査",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "free",
+                    "label": "自由走行",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                }
+            ],
+            "results": [
+                {
+                    "id": "roles",
+                    "label": "役割の照合",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "axes",
+                    "label": "前後進と回転軸",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "wrists",
+                    "label": "手首の記録",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "still",
+                    "label": "静止",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "forward",
+                    "label": "前進",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "backward",
+                    "label": "後退",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "left",
+                    "label": "左旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "right",
+                    "label": "右旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "visual",
+                    "label": "表示の見え方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "audio",
+                    "label": "音の聞こえ方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "storage",
+                    "label": "チェック記録の保存",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                }
+            ],
+            "leftRps": 0.0,
+            "rightRps": 0.0,
+            "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -1979,6 +2839,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -2023,6 +2885,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -2044,7 +2912,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -2118,6 +2986,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -2149,6 +3019,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -2193,6 +3065,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -2214,7 +3092,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -2288,6 +3166,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -2319,6 +3199,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -2363,6 +3245,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -2384,7 +3272,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -2458,6 +3346,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -2489,6 +3379,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -2533,6 +3425,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -2554,7 +3452,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -2628,6 +3526,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -2659,6 +3559,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -2703,6 +3605,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -2724,7 +3632,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -2798,6 +3706,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -2829,6 +3739,8 @@
             "moving": true,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -2866,6 +3778,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -2887,7 +3805,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -2961,6 +3879,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -2992,6 +3912,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -3005,6 +3927,12 @@
                 "synthetic-4"
             ],
             "actions": [
+                {
+                    "id": "alignDisplay",
+                    "label": "表示を合わせ直す",
+                    "reason": "",
+                    "enabled": true
+                },
                 {
                     "id": "next",
                     "label": "準備できた・始める",
@@ -3036,6 +3964,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -3057,7 +3991,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -3131,6 +4065,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -3162,6 +4098,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -3206,6 +4144,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -3227,7 +4171,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -3301,6 +4245,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -3332,6 +4278,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -3382,6 +4330,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -3403,7 +4357,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -3477,6 +4431,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -3508,6 +4464,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -3558,6 +4516,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -3579,7 +4543,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -3653,6 +4617,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -3684,6 +4650,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -3734,6 +4702,12 @@
                     "label": "自由走行",
                     "reason": "現在の確認を終了してください。",
                     "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
                 }
             ],
             "results": [
@@ -3755,7 +4729,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -3829,6 +4803,181 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
+            "settings": {
+                "stillSeconds": 2.0,
+                "minimumTravelMeters": 0.5,
+                "minimumRotationDegrees": 45.0,
+                "minimumAxisCoherence": 0.8,
+                "minimumValidRatio": 0.95,
+                "motionTimeoutSeconds": 40.0,
+                "stillSpeedMeters": 0.04,
+                "stillAngularDegrees": 8.0,
+                "maximumBodyRotationDegrees": 12.0,
+                "minimumWheelSeparationMeters": 0.2,
+                "maximumAxisForwardDot": 0.4,
+                "maximumReturnAxisAngleDegrees": 20.0
+            }
+        },
+        {
+            "checkId": "preview-only",
+            "stage": "Stopping",
+            "title": "いったん停止",
+            "instruction": "安全に止まってください",
+            "detail": "",
+            "problem": "",
+            "technicalProblem": "",
+            "directory": "",
+            "scope": "registration",
+            "mode": "registration",
+            "freeGroup": "Visual",
+            "active": true,
+            "moving": true,
+            "showLabels": false,
+            "safeToShowPanel": true,
+            "canConfirmStopped": true,
+            "stopConfirmedManually": false,
+            "physicalAccuracyVerified": false,
+            "manualRole": -1,
+            "requiredTracked": 3,
+            "wristTracked": 2,
+            "step": 6,
+            "proposedBindings": [
+                "synthetic-0",
+                "synthetic-1",
+                "synthetic-2",
+                "synthetic-3",
+                "synthetic-4"
+            ],
+            "actions": [],
+            "entries": [
+                {
+                    "id": "register",
+                    "label": "トラッカー登録",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "motion",
+                    "label": "動作確認",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "feedback",
+                    "label": "FB検査",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "free",
+                    "label": "自由走行",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "現在の確認を終了してください。",
+                    "enabled": false
+                }
+            ],
+            "results": [
+                {
+                    "id": "roles",
+                    "label": "役割の照合",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "axes",
+                    "label": "前後進と回転軸",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "wrists",
+                    "label": "手首の記録",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "still",
+                    "label": "静止",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "forward",
+                    "label": "前進",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "backward",
+                    "label": "後退",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "left",
+                    "label": "左旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "right",
+                    "label": "右旋回・左右差",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "visual",
+                    "label": "表示の見え方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "audio",
+                    "label": "音の聞こえ方",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                },
+                {
+                    "id": "storage",
+                    "label": "チェック記録の保存",
+                    "status": "pending",
+                    "detail": "画面確認用の合成状態。実機の結果ではありません。",
+                    "validRatio": 0.0,
+                    "evidenceSeconds": 0.0
+                }
+            ],
+            "leftRps": 0.0,
+            "rightRps": 0.0,
+            "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -3860,6 +5009,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -3910,6 +5061,12 @@
                     "label": "自由走行",
                     "reason": "",
                     "enabled": true
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "",
+                    "enabled": true
                 }
             ],
             "results": [
@@ -3931,7 +5088,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "confirmed",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -4005,6 +5162,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -4036,6 +5195,8 @@
             "moving": false,
             "showLabels": false,
             "safeToShowPanel": true,
+            "canConfirmStopped": false,
+            "stopConfirmedManually": false,
             "physicalAccuracyVerified": false,
             "manualRole": -1,
             "requiredTracked": 3,
@@ -4080,6 +5241,12 @@
                     "label": "自由走行",
                     "reason": "",
                     "enabled": true
+                },
+                {
+                    "id": "course",
+                    "label": "コース設定",
+                    "reason": "",
+                    "enabled": true
                 }
             ],
             "results": [
@@ -4101,7 +5268,7 @@
                 },
                 {
                     "id": "wrists",
-                    "label": "手首の追加記録",
+                    "label": "手首の記録",
                     "status": "pending",
                     "detail": "画面確認用の合成状態。実機の結果ではありません。",
                     "validRatio": 0.0,
@@ -4175,6 +5342,8 @@
             "leftRps": 0.0,
             "rightRps": 0.0,
             "speedValid": false,
+            "courseReady": false,
+            "courseSummary": "",
             "settings": {
                 "stillSeconds": 2.0,
                 "minimumTravelMeters": 0.5,
@@ -4207,6 +5376,8 @@
         "moving": false,
         "showLabels": false,
         "safeToShowPanel": true,
+        "canConfirmStopped": false,
+        "stopConfirmedManually": false,
         "physicalAccuracyVerified": false,
         "manualRole": -1,
         "requiredTracked": 3,
@@ -4257,12 +5428,20 @@
                 "label": "自由走行",
                 "reason": "",
                 "enabled": true
+            },
+            {
+                "id": "course",
+                "label": "コース設定",
+                "reason": "",
+                "enabled": true
             }
         ],
         "results": [],
         "leftRps": 0.0,
         "rightRps": 0.0,
         "speedValid": false,
+        "courseReady": false,
+        "courseSummary": "",
         "settings": {
             "stillSeconds": 2.0,
             "minimumTravelMeters": 0.5,
@@ -4283,7 +5462,7 @@
         "stage": "Home",
         "title": "準備とチェック",
         "instruction": "上から、行うことを選びます",
-        "detail": "登録・動作・出力を個別に確認できます。",
+        "detail": "登録・動作・出力を個別に確認できます。コース設定はまだ行われていません。",
         "problem": "",
         "technicalProblem": "",
         "directory": "",
@@ -4294,6 +5473,8 @@
         "moving": false,
         "showLabels": false,
         "safeToShowPanel": true,
+        "canConfirmStopped": false,
+        "stopConfirmedManually": false,
         "physicalAccuracyVerified": false,
         "manualRole": -1,
         "requiredTracked": 2,
@@ -4308,6 +5489,12 @@
         ],
         "actions": [
             {
+                "id": "alignDisplay",
+                "label": "表示を合わせ直す",
+                "reason": "",
+                "enabled": true
+            },
+            {
                 "id": "wait",
                 "label": "実験を待つ",
                 "reason": "",
@@ -4318,7 +5505,7 @@
             {
                 "id": "register",
                 "label": "トラッカー登録",
-                "reason": "追跡中 2／3台。接続を確認してください。",
+                "reason": "追跡中 2／5台。接続を確認してください。",
                 "enabled": false
             },
             {
@@ -4336,6 +5523,12 @@
             {
                 "id": "free",
                 "label": "自由走行",
+                "reason": "追跡中 2／3台。接続を確認してください。",
+                "enabled": false
+            },
+            {
+                "id": "course",
+                "label": "コース設定",
                 "reason": "追跡中 2／3台。接続を確認してください。",
                 "enabled": false
             }
@@ -4359,7 +5552,7 @@
             },
             {
                 "id": "wrists",
-                "label": "手首の追加記録",
+                "label": "手首の記録",
                 "status": "pending",
                 "detail": "画面確認用の合成状態。実機の結果ではありません。",
                 "validRatio": 0.0,
@@ -4433,6 +5626,8 @@
         "leftRps": 0.0,
         "rightRps": 0.0,
         "speedValid": false,
+        "courseReady": false,
+        "courseSummary": "",
         "settings": {
             "stillSeconds": 2.0,
             "minimumTravelMeters": 0.5,

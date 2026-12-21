@@ -359,6 +359,42 @@ namespace WheelchairSonification.Tests
                 ),
                 Is.EqualTo(StudyTask.None)
             );
+            // On the preparation screens the toggled shape shows for
+            // checking even when the PC selection is rest or no task, but
+            // never before a course is measured or while re-measuring.
+            foreach (var shape in new[] { StudyTask.Straight, StudyTask.FigureEight })
+            {
+                Assert.That(
+                    CourseLineGeometry.VisibleTask(
+                        StudyPhase.Rest,
+                        StudyTask.None,
+                        true,
+                        false,
+                        shape
+                    ),
+                    Is.EqualTo(shape)
+                );
+                Assert.That(
+                    CourseLineGeometry.VisibleTask(
+                        StudyPhase.Rest,
+                        StudyTask.None,
+                        false,
+                        false,
+                        shape
+                    ),
+                    Is.EqualTo(StudyTask.None)
+                );
+                Assert.That(
+                    CourseLineGeometry.VisibleTask(
+                        StudyPhase.Rest,
+                        StudyTask.None,
+                        true,
+                        true,
+                        shape
+                    ),
+                    Is.EqualTo(StudyTask.None)
+                );
+            }
         }
 
         [Test]
@@ -398,6 +434,15 @@ namespace WheelchairSonification.Tests
             Assert.That(
                 PreparationWorkflow.Preview("Home").entries.Select(e => e.id),
                 Does.Contain("course")
+            );
+            // The shape toggle appears once a course exists.
+            Assert.That(
+                result.actions.Select(a => a.id),
+                Does.Contain("courseLine")
+            );
+            Assert.That(
+                PreparationWorkflow.Preview("Home").actions.Select(a => a.id),
+                Does.Not.Contain("courseLine")
             );
         }
     }

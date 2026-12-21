@@ -176,6 +176,11 @@ export async function startPreviewDevice(endpoint: string, options: { snapshot?:
                 if (c.number === 2) p.manualRole = 3;
                 else if (c.number === 3) p.manualRole = 4;
                 else show('ForwardReady');
+              } else if (action === 'courseLine') {
+                const a = state.preparation.actions?.find((x: any) => x.id === 'courseLine');
+                if (a) a.label = a.label.includes('8の字') ? 'コース線：線課題' : 'コース線：8の字';
+                state = { ...state, revision: state.revision + 1 };
+              }
               } else if (action === 'yes' || action === 'no') show('Result');
               else if (action === 'next') {
                 if (stage === 'ForwardReady') {

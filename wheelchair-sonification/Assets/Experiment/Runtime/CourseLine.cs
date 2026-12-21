@@ -34,16 +34,22 @@ namespace WheelchairSonification.Runtime
         // in this app session is required: after a restart the tracking
         // space may have moved, so an earlier record must not be drawn.
         // While markers are being re-measured the old line is hidden so it
-        // cannot mislead placement.
+        // cannot mislead placement. On the preparation screens (no trial
+        // recording) the shape chosen there is drawn for checking, even
+        // when the PC selection is rest or no task; during a trial the
+        // selected task rules.
         public static StudyTask VisibleTask(
             StudyPhase phase,
             StudyTask task,
             bool hasCourseRecord,
-            bool courseSetupInProgress
+            bool courseSetupInProgress,
+            StudyTask preparationTask = StudyTask.None
         )
         {
             if (!hasCourseRecord || courseSetupInProgress)
                 return StudyTask.None;
+            if (preparationTask != StudyTask.None)
+                return preparationTask;
             if (phase == StudyPhase.Rest || task == StudyTask.None)
                 return StudyTask.None;
             return task;

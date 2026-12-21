@@ -108,6 +108,10 @@ namespace WheelchairSonification.Runtime
         public CourseSetupRecord CourseRecord => courseRecord;
         public bool CourseSetupInProgress =>
             Stage == "CourseReady" || Stage.StartsWith("CourseMark", StringComparison.Ordinal);
+        // Which course shape the preparation screens draw for checking,
+        // independent of the task the PC selected for the trial. Toggled
+        // from the home and course-result screens once a course exists.
+        public StudyTask CoursePreviewTask { get; private set; } = StudyTask.Straight;
 
         // The tracking space moved, so the measured course no longer sits
         // where the record says. The saved files stay as history.
@@ -352,6 +356,15 @@ namespace WheelchairSonification.Runtime
                 if (Stage == "Paused")
                     Finish(false, "再確認のため中断しました。");
                 Start(scope);
+                return;
+            }
+            if (action == "courseLine" && !Active && courseRecord != null)
+            {
+                CoursePreviewTask =
+                    CoursePreviewTask == StudyTask.Straight
+                        ? StudyTask.FigureEight
+                        : StudyTask.Straight;
+                Notify();
                 return;
             }
             if (
@@ -1483,6 +1496,13 @@ namespace WheelchairSonification.Runtime
                 new PreparationAction(action, label);
             PreparationAction Align() =>
                 A("alignDisplay", displayReady ? "表示を合わせ直す" : "表示を合わせる");
+            PreparationAction CourseLineAction() =>
+                A(
+                    "courseLine",
+                    CoursePreviewTask == StudyTask.Straight
+                        ? "コース線：線課題"
+                        : "コース線：8の字"
+                );
             var next = new[] { A("next", "準備できた・始める") };
             switch (Stage)
             {
@@ -1498,7 +1518,9 @@ namespace WheelchairSonification.Runtime
                                         ? "コース設定はこの起動ではまだです。前回の記録は残っています。"
                                         : "コース設定はまだ行われていません。"
                             ),
-                        new[] { Align(), A("wait", "実験を待つ") }
+                        courseReady
+                            ? new[] { Align(), CourseLineAction(), A("wait", "実験を待つ") }
+                            : new[] { Align(), A("wait", "実験を待つ") }
                     );
                 case "MotionMenu":
                     return (
@@ -1581,7 +1603,12 @@ namespace WheelchairSonification.Runtime
                         "コース設定の結果",
                         courseSummary,
                         "表示されるコースの線がマーカーに合っているか確認してください。再起動すると設定し直しが必要です。",
-                        new[] { A("home", "準備画面へ"), A("wait", "実験待機へ") }
+                        new[]
+                        {
+                            CourseLineAction(),
+                            A("home", "準備画面へ"),
+                            A("wait", "実験待機へ"),
+                        }
                     );
                 case "Result" when IsFreeSession:
                     return (
