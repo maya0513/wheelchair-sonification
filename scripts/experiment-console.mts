@@ -285,7 +285,9 @@ export function createConsoleServer(
       console.warn('既存の回収一覧を読めません。元のZIPは保持しています。');
     }
   }
-  const listeners: ReturnType<typeof createServer>[] = [];
+  const listeners = new Map<string, ReturnType<typeof createServer>>();
+  const managedAddresses = new Set<string>();
+  let boundPort = port;
   const send = (response: any, status: number, body: any) => {
     response.writeHead(status, {
       'Content-Type': 'application/json; charset=utf-8',
@@ -650,30 +652,99 @@ export function createConsoleServer(
       else response.destroy();
     }
   };
+  const listenOn = async (address = '127.0.0.1') => {
+    const existing = listeners.get(address);
+    if (existing) return existing.address();
+    const server = createServer(handler);
+    server.requestTimeout = 120000;
+    server.headersTimeout = 15000;
+    await new Promise<void>((accept, reject) => {
+      server.once('error', reject);
+      server.listen(boundPort, address, accept);
+    });
+    const bound: any = server.address();
+    if (bound?.port) boundPort = bound.port;
+    listeners.set(address, server);
+    return bound;
+  };
+  const stopListening = async (address: string) => {
+    const server = listeners.get(address);
+    if (!server) return;
+    listeners.delete(address);
+    await new Promise<void>((accept) => {
+      server.closeAllConnections();
+      server.close(() => accept());
+    });
+  };
   return {
-    listen: async (address = '127.0.0.1') => {
-      const server = createServer(handler);
-      server.requestTimeout = 120000;
-      server.headersTimeout = 15000;
-      await new Promise<void>((accept, reject) => {
-        server.once('error', reject);
-        server.listen(port, address, accept);
-      });
-      listeners.push(server);
-      return server.address();
-    },
-    close: async () => {
-      await Promise.all(
-        listeners.map(
-          (s) =>
-            new Promise<void>((accept) => {
-              s.closeAllConnections();
-              s.close(() => accept());
-            }),
-        ),
+    listen: listenOn,
+    // Reconcile the Wi-Fi listeners with the addresses that exist now, so
+    // joining Wi-Fi or enabling the hotspot after startup needs no restart
+    // and no particular order. Only private IPv4 (plus loopback, which
+    // never leaves this PC) is ever bound: device traffic stays off public
+    // and tunnel interfaces, and an address that disappears is unbound so
+    // it cannot keep accepting traffic if it later moves elsewhere.
+    syncAddresses: async (addresses: string[]) => {
+      const desired = new Set(
+        addresses.filter((address) => isPrivateV4(address) || address.startsWith('127.')),
       );
+      const added: string[] = [];
+      const removed: string[] = [];
+      for (const address of desired) {
+        if (managedAddresses.has(address) || listeners.has(address)) continue;
+        await listenOn(address);
+        managedAddresses.add(address);
+        added.push(address);
+      }
+      for (const address of [...managedAddresses]) {
+        if (desired.has(address)) continue;
+        managedAddresses.delete(address);
+        await stopListening(address);
+        removed.push(address);
+      }
+      return { added, removed };
+    },
+    listeningAddresses: () => [...listeners.keys()],
+    close: async () => {
+      await Promise.all([...listeners.keys()].map((address) => stopListening(address)));
+      managedAddresses.clear();
     },
     directory,
+  };
+}
+
+// Polls the Wi-Fi addresses and reports each change once. The address
+// source is injectable so tests can simulate Wi-Fi appearing after startup.
+export function createWifiWatcher(
+  options: {
+    getAddresses?: () => string[];
+    onChange: (addresses: string[]) => Promise<void> | void;
+    intervalMs?: number;
+  },
+) {
+  const getAddresses = options.getAddresses || wifiAddresses;
+  let lastKey: string | null = null;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const tick = async () => {
+    const addresses = getAddresses();
+    const key = [...addresses].sort().join(',');
+    if (key === lastKey) return false;
+    lastKey = key;
+    await options.onChange(addresses);
+    return true;
+  };
+  return {
+    tick,
+    start: () => {
+      timer = setInterval(() => {
+        tick().catch((error) => console.error(error.message));
+      }, options.intervalMs ?? 3000);
+      timer.unref?.();
+    },
+    stop: () => {
+      if (timer) clearInterval(timer);
+      timer = undefined;
+    },
   };
 }
 
@@ -681,17 +752,36 @@ export async function startConsole() {
   const logger = createConnectionLogger();
   const app = createConsoleServer({ logger });
   await app.listen();
-  const addresses = wifiAddresses();
-  for (const address of addresses) await app.listen(address);
   const discovery = createDiscoveryResponder({ logger });
   await discovery.listen();
   console.log('実施者用画面: http://127.0.0.1:' + consolePort + '/');
-  console.log(
-    addresses.length
-      ? '同じWi-Fi内の機器通信を受け付けます（' + addresses.join(', ') + '）。'
-      : 'Wi-Fiに接続されていません。研究室Wi-Fi（またはホットスポット）に接続した後、このコマンドを起動し直してください。設定は変更していません。',
-  );
-  for (const line of firewallWarningLines(addresses, readUfwConfig())) console.log(line);
+  // Wi-Fi may join or the hotspot may start after the console: keep
+  // watching and bind each new address as it appears, so the order of
+  // Wi-Fi, console and headset app does not matter.
+  let announced = false;
+  const watcher = createWifiWatcher({
+    onChange: async (addresses) => {
+      const { added, removed } = await app.syncAddresses(addresses);
+      if (!announced) {
+        announced = true;
+        console.log(
+          addresses.length
+            ? '同じWi-Fi内の機器通信を受け付けます（' + addresses.join(', ') + '）。'
+            : 'Wi-Fiに接続されていません。研究室Wi-Fi（またはホットスポット）に接続すると、自動で機器通信を受け付けます。設定は変更していません。',
+        );
+      } else {
+        for (const address of added)
+          logger.event('Wi-Fiアドレス ' + address + ' で機器通信の待ち受けを開始しました。');
+        for (const address of removed)
+          logger.event('Wi-Fiアドレス ' + address + ' の待ち受けを終了しました。');
+        if (!addresses.length)
+          logger.event('Wi-Fiアドレスがありません。接続すると自動で待ち受けを開始します。');
+      }
+      for (const line of firewallWarningLines(added, readUfwConfig())) console.log(line);
+    },
+  });
+  await watcher.tick();
+  watcher.start();
   if (process.env.WHEELCHAIR_NO_BROWSER !== '1')
     spawn(
       process.platform === 'win32' ? 'cmd.exe' : 'xdg-open',
@@ -701,6 +791,7 @@ export async function startConsole() {
       { stdio: 'ignore', detached: true },
     ).unref();
   const stop = async () => {
+    watcher.stop();
     await discovery.close();
     await app.close();
     process.exitCode = 0;

@@ -8,6 +8,7 @@ import {
   createConnectionLogger,
   createConsoleServer,
   createDiscoveryResponder,
+  createWifiWatcher,
   discoveryReply,
   firewallWarningLines,
   subnet24,
@@ -57,6 +58,7 @@ async function fixture(t: any, logger?: any) {
     rmSync(directory, { recursive: true, force: true });
   });
   return {
+    app,
     directory,
     url,
     api,
@@ -388,4 +390,52 @@ test('hello, candidate registration and approval reach the connection log', asyn
   now += 30001;
   await f.hello();
   assert.equal(lines.filter((line) => line.includes('helloを受信しました')).length, 2);
+});
+
+test('a Wi-Fi address appearing after startup starts listening without a restart', async (t) => {
+  const f = await fixture(t);
+  const port = new URL(f.url).port;
+  // 127.0.0.2 stands in for a Wi-Fi address that only appears later; the
+  // watcher source is swapped so the test controls when it shows up.
+  let addresses: string[] = [];
+  const changes: { added: string[]; removed: string[] }[] = [];
+  const app = f.app;
+  const watcher = createWifiWatcher({
+    getAddresses: () => addresses,
+    onChange: async (current) => {
+      changes.push(await app.syncAddresses(current));
+    },
+  });
+  assert.equal(await watcher.tick(), true);
+  assert.equal(await watcher.tick(), false);
+  await assert.rejects(fetch('http://127.0.0.2:' + port + '/device/hello', {
+      method: 'POST',
+      signal: AbortSignal.timeout(3000),
+    }));
+  addresses = ['127.0.0.2', '203.0.113.9'];
+  assert.equal(await watcher.tick(), true);
+  assert.deepEqual(changes.at(-1), { added: ['127.0.0.2'], removed: [] });
+  assert.ok(app.listeningAddresses().includes('127.0.0.2'));
+  assert.ok(!app.listeningAddresses().includes('203.0.113.9'));
+  const hello = await fetch('http://127.0.0.2:' + port + '/device/hello', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      schema: 3,
+      deviceId: f.id,
+      codeHash: createHash('sha256')
+        .update(f.id + ':' + f.code)
+        .digest('hex'),
+    }),
+  });
+  assert.equal(hello.status, 200);
+  addresses = [];
+  assert.equal(await watcher.tick(), true);
+  assert.deepEqual(changes.at(-1), { added: [], removed: ['127.0.0.2'] });
+  await assert.rejects(fetch('http://127.0.0.2:' + port + '/device/hello', {
+      method: 'POST',
+      signal: AbortSignal.timeout(3000),
+    }));
+  // The operator page on 127.0.0.1 is never removed by Wi-Fi changes.
+  assert.equal((await fetch(f.url)).status, 200);
 });
