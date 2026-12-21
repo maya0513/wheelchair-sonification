@@ -241,7 +241,7 @@ namespace WheelchairSonification.Runtime
         public void StopTraining()
         {
             if (!Active || Selection.phase != StudyPhase.Training)
-                throw new InvalidOperationException("訓練記録中に使います。");
+                throw new InvalidOperationException("練習の記録中に使います。");
             TrainingEnded = true;
             Output?.Stop();
             log.Event(Time.realtimeSinceStartupAsDouble, "training_feedback_ended");

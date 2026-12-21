@@ -118,7 +118,7 @@ namespace WheelchairSonification.Editor
                     xr.ShowParticipantPreview("", false);
                     xr.Gauge.SetValues(.33, .67);
                     xr.Gauge.SetVisible(true);
-                    ShotImage($"{++number:00}-bilateral", "左右の速度差・視覚訓練");
+                    ShotImage($"{++number:00}-bilateral", "左右の速度差・視覚練習");
                     xr.Gauge.SetVisible(false);
                     ShotImage($"{++number:00}-no-feedback", "聴覚・追加FBなし・評価中の無表示");
                 }

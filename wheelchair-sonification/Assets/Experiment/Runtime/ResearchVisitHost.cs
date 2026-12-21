@@ -355,7 +355,7 @@ namespace WheelchairSonification.Runtime
                             throw new InvalidOperationException("来訪を作成してください。");
                         if (Research.Selection.phase == StudyPhase.Training && !groupAssigned)
                             throw new InvalidOperationException(
-                                "訓練前に割付群を登録してください。"
+                                "練習前に割付群を登録してください。"
                             );
                         Error = null;
                         StopPresentation?.Invoke();
