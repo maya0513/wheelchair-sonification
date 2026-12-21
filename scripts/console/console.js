@@ -221,14 +221,14 @@ const deviceLabel = (device) =>
         .indexOf(device.key),
   );
 const phaseNames = {
-  Preparation: '習熟',
-  Baseline: '事前',
-  Training: '訓練',
-  ImmediateAssessment: '直後',
+  Preparation: '共通習熟',
+  Baseline: '事前評価',
+  Training: '練習',
+  ImmediateAssessment: '直後評価',
   Rest: '休憩',
-  RetentionAssessment: '保持',
+  RetentionAssessment: '保持評価',
 };
-const taskNames = { FigureEight: '8の字', Straight: '直進10 m', None: '未選択' };
+const taskNames = { FigureEight: '8の字', Straight: '線課題', None: '未選択' };
 const phases = [
     'Preparation',
     'Baseline',
@@ -562,7 +562,7 @@ function render() {
                 : draftGroup
                   ? '群の変更を登録してください。'
                   : state.phase === 'Training' && state.group === 'unallocated'
-                    ? '訓練前に群を登録してください。'
+                    ? '練習前に群を登録してください。'
                     : !state?.calibrationReady
                       ? '準備・チェックで割当と校正を行ってください。'
                       : !state?.presentationReady
@@ -677,7 +677,7 @@ function render() {
     : training
       ? state.trainingEnded
         ? 'FB停止済み。安全停止後に記録を終了します。'
-        : '目安は練習5分（仕上げは1分）。訓練終了でFBを止め、安全停止まで記録します。'
+        : '目安は練習5分（仕上げは1分）。練習終了でFBを止め、安全停止まで記録します。'
       : cs === 'preparing'
         ? '開始音を準備中です。'
         : cs === 'running'

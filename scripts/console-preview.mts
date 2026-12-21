@@ -270,8 +270,8 @@ export async function captureConsole(output = join(root, '.local/console-preview
       throw new Error('PCの正式計時が保存されていません。');
     if (!(await evaluate(`document.getElementById('cue').disabled`)))
       throw new Error('計時済み試行の開始合図が再び有効になっています。');
-    const training = await startTrial({ ...ready, phase: 'Training', status: '訓練記録中' });
-    await capture('04-training', '訓練終了と記録終了', 'progress', training);
+    const training = await startTrial({ ...ready, phase: 'Training', status: '練習記録中' });
+    await capture('04-training', '練習終了と記録終了', 'progress', training);
     if (
       !(await evaluate(`
         !document.querySelector('#phase option[value="RetentionAssessment"]') &&
