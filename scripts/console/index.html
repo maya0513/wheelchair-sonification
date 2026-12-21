@@ -279,10 +279,16 @@
             ><button id="save-understanding" class="primary">理解確認を保存</button>
           </div>
           <div class="card">
-            <h2>訓練直後の質問紙</h2>
-            <p>各0–100。未回答は空欄。達成度は低いほど良い方向です。</p>
-            <div id="scales" class="row"></div>
-            <label>疲労・不快・自由記述<textarea id="question-notes" rows="3"></textarea></label
+            <h2>練習の後の質問</h2>
+            <p>実施者が読み上げ、参加者の答えを入力します。未回答は空欄にします。</p>
+            <p class="read-aloud">
+              「練習のときのことを思い出して答えてください。6つの質問に、それぞれ0から100の数字で答えてもらいます。0が一番低く、100が一番高いという意味です。だいたいの感覚で構いません。10刻みくらいで答えてください。」
+            </p>
+            <div id="scales"></div>
+            <p class="read-aloud">
+              「最後に、目・耳・腕の疲れ、酔いや不快な感じ、漕ぎ方で気付いたこと、音や表示の使いやすさについて、何かあれば教えてください。」
+            </p>
+            <label>自由記述<textarea id="question-notes" rows="3"></textarea></label
             ><button id="save-questionnaire" class="primary">質問紙を保存</button>
           </div>
         </section>

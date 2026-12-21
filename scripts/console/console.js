@@ -334,16 +334,64 @@ click('save-understanding', async () => {
   await saveEntry('understanding', { notes: $('understanding').value });
   message('理解確認をPCへ保存しました。');
 });
-const labels = ['精神的要求', '身体的要求', '時間的要求', '達成度（低値が良）', '努力', '不満'];
-labels.forEach((label, i) => {
-  const e = document.createElement('label');
-  e.textContent = label;
+const scales = [
+  [
+    '精神的要求',
+    '練習中、頭をどれくらい使いましたか。考えたり、判断したり、音や表示に注意を向けたりする負担です。',
+    'まったく使わなかった',
+    '非常に使った',
+  ],
+  [
+    '身体的要求',
+    '体をどれくらい使いましたか。漕ぐ動作そのものの、体への負担です。',
+    'まったく使わなかった',
+    '非常に使った',
+  ],
+  [
+    '時間的圧迫感',
+    '時間に追われる感じはどれくらいありましたか。急がなければ、と感じる圧迫感です。',
+    'まったくなかった',
+    '非常にあった',
+  ],
+  [
+    '作業達成度',
+    '練習で、思ったとおりに漕げたと思いますか。うまくいったと感じるほど小さい数字、うまくいかなかったと感じるほど大きい数字で答えてください。',
+    '思ったとおりにできた',
+    'まったくできなかった',
+  ],
+  [
+    '努力',
+    '思ったとおりに漕ぐために、どれくらい一生懸命やらなければなりませんでしたか。頭と体の両方を含みます。',
+    'まったく一生懸命でなかった',
+    '非常に一生懸命だった',
+  ],
+  [
+    '不満',
+    '練習中、不安やいらいら、ストレスをどれくらい感じましたか。安心して落ち着いていられたほど、小さい数字です。',
+    'まったく感じなかった',
+    '非常に感じた',
+  ],
+];
+const labels = scales.map((scale) => scale[0]);
+scales.forEach(([label, question, low, high], i) => {
+  const e = document.createElement('div');
+  e.className = 'scale-item';
+  const text = document.createElement('div');
+  const name = document.createElement('strong');
+  name.textContent = label;
+  const read = document.createElement('span');
+  read.textContent = '「' + question + '」';
+  const anchors = document.createElement('span');
+  anchors.className = 'hint';
+  anchors.textContent = '0：' + low + ' ／ 100：' + high;
+  text.append(name, read, anchors);
   const input = document.createElement('input');
   input.type = 'number';
   input.min = '0';
   input.max = '100';
   input.id = 'scale-' + i;
-  e.append(input);
+  input.setAttribute('aria-label', label);
+  e.append(text, input);
   $('scales').append(e);
 });
 click('save-questionnaire', async () => {
