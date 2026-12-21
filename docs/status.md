@@ -4,7 +4,7 @@
 
 この文書に置くのは時点ごとの事実である。確認の方法と受入れ目標は[検証計画](specifications/validation.md)、本計測を始めるかの判断基準は開始条件G1–G6が定める。
 
-来訪は合計30分、事前・直後の2時点に変更した。保持評価は設けない。訓練量と配分は[実験手順](2_experiment-protocol.md)、主要評価は[分析計画](3_analysis-plan.md)を参照する。
+来訪は合計約55分（最大60分枠）、事前・直後の2時点に変更した。保持評価は設けない。訓練量と配分は[実験手順](2_experiment-protocol.md)、主要評価は[分析計画](3_analysis-plan.md)を参照する。
 
 ## 使える機能と確認範囲
 
@@ -36,7 +36,7 @@
 
 現在の文書リンク・文献一覧・BibTeX・PDFの対応は`just dev docs-check`で検査する。今回更新した文書の推敲・照合記録は`.local/verification/v071/yomiyasu/`に保存する。文献の閲覧範囲は[文献一覧](../research/catalog.md)、原著と提案の区別は各ノートで確認する。
 
-画像とWAVは`.local/ui-preview/index.html`、PC画面は`.local/console-preview/index.html`で開く。[画像付き概要](app-overview.md)は要点だけを掲載する。波形検査は実際のHMDでの聴取・疲労の確認を代替しない。来訪30分の通し予備実験は未実施。90分耐久試験は任意確認で、今回の成功証拠はない。準備の3秒・目安の1分は時計を進めて検証し、実時間の待機は行わない。
+画像とWAVは`.local/ui-preview/index.html`、PC画面は`.local/console-preview/index.html`で開く。[画像付き概要](app-overview.md)は要点だけを掲載する。波形検査は実際のHMDでの聴取・疲労の確認を代替しない。来訪55分の通し予備実験は未実施。90分耐久試験は任意確認で、今回の成功証拠はない。準備の3秒・目安の1分は時計を進めて検証し、実時間の待機は行わない。
 
 ## 配布物
 
