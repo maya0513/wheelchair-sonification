@@ -247,6 +247,14 @@ namespace WheelchairSonification.Runtime
             log.Event(Time.realtimeSinceStartupAsDouble, "training_feedback_ended");
         }
 
+        public void ResumeTraining()
+        {
+            if (!Active || Selection.phase != StudyPhase.Training)
+                throw new InvalidOperationException("練習の記録中に使います。");
+            TrainingEnded = false;
+            log.Event(Time.realtimeSinceStartupAsDouble, "training_feedback_resumed");
+        }
+
         public void EndTrial(bool complete = true, string reason = "operator_record_end")
         {
             if (!Active)

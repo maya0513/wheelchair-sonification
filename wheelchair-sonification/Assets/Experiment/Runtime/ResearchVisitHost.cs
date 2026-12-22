@@ -241,6 +241,7 @@ namespace WheelchairSonification.Runtime
                     Research.Active
                     && c.action != "finishTrial"
                     && c.action != "trainingEnd"
+                    && c.action != "trainingResume"
                     && c.action != "abort"
                 )
                     throw new InvalidOperationException("記録中に設定は変更できません。");
@@ -368,6 +369,9 @@ namespace WheelchairSonification.Runtime
                         break;
                     case "trainingEnd":
                         Research.StopTraining();
+                        break;
+                    case "trainingResume":
+                        Research.ResumeTraining();
                         break;
                     case "abort":
                         Suspend(string.IsNullOrEmpty(c.value) ? "operator_abort" : c.value);
