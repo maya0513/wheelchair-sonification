@@ -214,6 +214,7 @@ export async function startPreviewDevice(endpoint: string, options: { snapshot?:
                 status: c.action === 'abort' ? '未完了' : '記録終了',
               };
             else if (c.action === 'trainingEnd') state = { ...state, trainingEnded: true };
+            else if (c.action === 'trainingResume') state = { ...state, trainingEnded: false };
             else if (c.action === 'setSelection') {
               const s = JSON.parse(c.value);
               state = {

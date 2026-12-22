@@ -16,7 +16,9 @@ let view,
   cueInfo = {},
   reminderEnd = 0,
   reminderName = '',
-  lastClockState = 'idle';
+  lastClockState = 'idle',
+  guardTrialId = '',
+  guardSince = 0;
 const message = (text, error = false) => {
   $('message').textContent = text;
   $('message').hidden = !text;
@@ -263,6 +265,7 @@ click('record-end', async () => {
   await command('finishTrial');
 });
 click('training-end', () => command('trainingEnd'));
+click('training-resume', () => command('trainingResume'));
 click('abort', async () => {
   if (['preparing', 'running'].includes(clock.state)) await endClock(true, 'operator_abort');
   await command('abort', orphanedTrial ? 'browser_session_changed' : 'operator_abort');
@@ -594,8 +597,19 @@ function render() {
     clock.hasResultFor(state?.trialId);
   $('time-stop').disabled = clock.tick() !== 'running';
   $('record-end').disabled = !usable || !active || orphanedTrial;
+  if (active && state?.trialId && state.trialId !== guardTrialId) {
+    guardTrialId = state.trialId;
+    guardSince = performance.now();
+  }
+  const guardLeft = active ? Math.ceil(30 - (performance.now() - guardSince) / 1000) : 0;
   $('training-end').disabled =
-    !usable || !active || state?.phase !== 'Training' || state?.trainingEnded;
+    !usable || !active || state?.phase !== 'Training' || state?.trainingEnded || guardLeft > 0;
+  $('training-end').textContent =
+    guardLeft > 0 && active && state?.phase === 'Training' && !state?.trainingEnded
+      ? `練習終了・FB停止（あと${guardLeft}秒）`
+      : '練習終了・FB停止';
+  $('training-resume').disabled =
+    !usable || !active || state?.phase !== 'Training' || !state?.trainingEnded;
   $('abort').disabled = !view.connected || !active;
   for (const id of [
     'create',
@@ -681,13 +695,14 @@ function render() {
     clock.hasResultFor(state?.trialId);
   $('time-stop').hidden = !active || cs !== 'running';
   $('training-end').hidden = !active || !training || state?.trainingEnded;
+  $('training-resume').hidden = !active || !training || !state?.trainingEnded;
   $('record-end').hidden = !active;
   $('abort').hidden = !active;
   $('next-action').textContent = !active
     ? '記録開始のあと、開始合図を出します。'
     : training
       ? state.trainingEnded
-        ? 'FB停止済み。安全停止後に記録を終了します。'
+        ? 'FB停止済み。再開するか、安全停止後に記録を終了します。'
         : '目安は練習5分（仕上げは1分）。練習終了でFBを止め、安全停止まで記録します。'
       : cs === 'preparing'
         ? '開始音を準備中です。'

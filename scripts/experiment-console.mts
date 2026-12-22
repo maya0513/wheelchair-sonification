@@ -566,6 +566,7 @@ export function createConsoleServer(
           'start',
           'finishTrial',
           'trainingEnd',
+          'trainingResume',
           'abort',
           'assignRole',
           'calibrate',
