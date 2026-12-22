@@ -14,10 +14,10 @@
 <line x1="70" y1="50" x2="70" y2="270" stroke="black"/>
 <line x1="70" y1="270" x2="280" y2="270" stroke="black"/>
 <text x="125" y="294" text-anchor="middle">事前評価</text>
-<line x1="97" y1="91.55555555555554" x2="153" y2="91.55555555555554" stroke="black" stroke-width="2"/>
-<circle cx="125" cy="84.22222222222223" r="6" fill="white" stroke="black" stroke-width="2"/>
+<line x1="97" y1="91.55555555555554" x2="153" y2="91.55555555555554" stroke="#888" stroke-width="2"/>
+<circle cx="125" data-pre="1" cy="84.22222222222223" r="6" fill="white" stroke="#888" stroke-width="2"/>
 <text x="137" y="89.22222222222223">7.6</text>
-<circle cx="125" cy="98.88888888888889" r="6" fill="white" stroke="black" stroke-width="2"/>
+<circle cx="125" data-pre="1" cy="98.88888888888889" r="6" fill="white" stroke="#888" stroke-width="2"/>
 <text x="137" y="103.88888888888889">7.0</text>
 <text x="235" y="294" text-anchor="middle">直後評価</text>
 <line x1="207" y1="113.55555555555554" x2="263" y2="113.55555555555554" stroke="black" stroke-width="2"/>
@@ -39,10 +39,10 @@
 <line x1="360" y1="50" x2="360" y2="270" stroke="black"/>
 <line x1="360" y1="270" x2="570" y2="270" stroke="black"/>
 <text x="415" y="294" text-anchor="middle">事前評価</text>
-<line x1="387" y1="100.28571428571433" x2="443" y2="100.28571428571433" stroke="black" stroke-width="2"/>
-<circle cx="415" cy="90.85714285714289" r="6" fill="white" stroke="black" stroke-width="2"/>
+<line x1="387" y1="100.28571428571433" x2="443" y2="100.28571428571433" stroke="#888" stroke-width="2"/>
+<circle cx="415" data-pre="1" cy="90.85714285714289" r="6" fill="white" stroke="#888" stroke-width="2"/>
 <text x="427" y="95.85714285714289">20.7</text>
-<circle cx="415" cy="109.71428571428567" r="6" fill="white" stroke="black" stroke-width="2"/>
+<circle cx="415" data-pre="1" cy="109.71428571428567" r="6" fill="white" stroke="#888" stroke-width="2"/>
 <text x="427" y="114.71428571428567">20.1</text>
 <text x="525" y="294" text-anchor="middle">直後評価</text>
 <line x1="497" y1="158.4285714285715" x2="553" y2="158.4285714285715" stroke="black" stroke-width="2"/>
@@ -64,10 +64,10 @@
 <line x1="650" y1="50" x2="650" y2="270" stroke="black"/>
 <line x1="650" y1="270" x2="860" y2="270" stroke="black"/>
 <text x="705" y="294" text-anchor="middle">事前評価</text>
-<line x1="677" y1="142.52941176470586" x2="733" y2="142.52941176470586" stroke="black" stroke-width="2"/>
-<circle cx="705" cy="73.29411764705884" r="6" fill="white" stroke="black" stroke-width="2"/>
+<line x1="677" y1="142.52941176470586" x2="733" y2="142.52941176470586" stroke="#888" stroke-width="2"/>
+<circle cx="705" data-pre="1" cy="73.29411764705884" r="6" fill="white" stroke="#888" stroke-width="2"/>
 <text x="717" y="78.29411764705884">29.2</text>
-<circle cx="705" cy="211.76470588235293" r="6" fill="white" stroke="black" stroke-width="2"/>
+<circle cx="705" data-pre="1" cy="211.76470588235293" r="6" fill="white" stroke="#888" stroke-width="2"/>
 <text x="717" y="216.76470588235293">18.5</text>
 <text x="815" y="294" text-anchor="middle">直後評価</text>
 <line x1="787" y1="219.5294117647059" x2="843" y2="219.5294117647059" stroke="black" stroke-width="2"/>
