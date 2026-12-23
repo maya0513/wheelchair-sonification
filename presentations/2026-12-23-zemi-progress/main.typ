@@ -1,7 +1,6 @@
 // ゼミ進捗報告スライド（2026-12-23）
 // 1回目の実験結果。本筋（偏差・所要時間・基準線からのずれ）と、質問紙の結果だけを置く。
-// 色の意味は全グラフで固定：事前評価は灰色、直後評価は黒、基準線は破線。
-// 左右の区別は黒実線（左）と灰色破線（右）。
+// 色の意味は全グラフで固定：事前評価は青（#0072B2）、直後評価は朱色（#D55E00）、基準線は黒の破線。
 #set page(width: 297mm, height: 167.6mm, margin: (x: 18mm, top: 13mm, bottom: 9mm), fill: white)
 #set text(font: "Noto Sans CJK JP", size: 18.75pt, fill: black, lang: "ja")
 #set par(leading: 0.85em)
@@ -33,14 +32,14 @@
 // ---------- 2. 本筋：偏差と所要時間 ----------
 #slide-title[偏差と所要時間は直後評価で小さくなった]
 
-#caption[聴覚フィードバック群の参加者1名（n=1）。灰色は事前評価、黒は直後評価。点は各回の値、横線は2回の平均。]
-#align(center)[#image("deviation-time.svg", width: 92%)]
+#caption[聴覚フィードバック群の参加者1名（n=1）。青は事前評価、朱色は直後評価。点は各回の値、横線は2回の平均。]
+#align(center)[#image("deviation-time.svg", width: 86%)]
 #pagebreak()
 
 // ---------- 3. 本筋：基準線からのずれ ----------
 #slide-title[基準線からのずれは最大で約20 cmだった]
 
-#caption[線課題で、基準線から左右にどれだけずれたか。0 cmが基準線。灰色は事前評価、黒は直後評価（n=1）。]
+#caption[線課題で、基準線から左右にどれだけずれたか。0 cmが基準線。青は事前評価、朱色は直後評価（n=1）。]
 #align(center)[#image("deviation-course.svg", width: 74%)]
 #pagebreak()
 
