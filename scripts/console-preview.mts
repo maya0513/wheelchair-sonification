@@ -118,7 +118,7 @@ export async function captureConsole(output = join(root, '.local/console-preview
     const capture = async (
       name: string,
       title: string,
-      page = 'progress',
+      page = 'baseline-fe-1',
       snapshot: any = previewSnapshot(),
       width = 1440,
       height = 1100,
@@ -132,8 +132,14 @@ export async function captureConsole(output = join(root, '.local/console-preview
         deviceScaleFactor: 1,
         mobile: false,
       });
-      await evaluate(`document.querySelector('[data-page="${page}"]').click()`);
-      await evaluate('window.scrollTo(0,0)');
+      if (page)
+        await evaluate(
+          `document.querySelector('[data-step-key="${page}"] .step-head').click()`,
+        );
+      await sleep(150);
+      await evaluate(
+        `document.querySelector('.step.current').scrollIntoView({block:'start'})`,
+      );
       await sleep(100);
       if (focus) {
         await evaluate(
@@ -160,13 +166,13 @@ export async function captureConsole(output = join(root, '.local/console-preview
             ? '#guide-actions button'
             : page === 'records'
               ? '#export'
-              : page === 'answers'
+              : page === 'questionnaire'
                 ? '#save-questionnaire'
                 : '#record-start',
         ],
       ] as const) {
         const rect = await evaluate(
-          `(()=>{const e=document.querySelector('#${page} ${selector}');if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,scale:1};})()`,
+          `(()=>{const e=document.querySelector('${selector}');if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,scale:1};})()`,
         );
         if (rect && rect.width > 0 && rect.y >= 0 && rect.y + rect.height <= height) {
           const crop = await call('Page.captureScreenshot', {
@@ -189,15 +195,25 @@ export async function captureConsole(output = join(root, '.local/console-preview
     const startTrial = async (snapshot: any) => {
       device.setSnapshot({ ...snapshot, running: false, trialId: '' });
       await sleep(1100);
-      await evaluate(`document.querySelector('[data-page="progress"]').click()`);
-      await evaluate(`
-        document.getElementById('phase').value=${JSON.stringify(snapshot.phase)};
-        document.getElementById('task').value=${JSON.stringify(snapshot.task)};
-        document.getElementById('repetition').value=${JSON.stringify(snapshot.repetition)};
-        document.getElementById('phase').dispatchEvent(new Event('change'));
-      `);
+      const stepKey =
+        snapshot.phase === 'Training' ? 'training-fe-1' : 'baseline-fe-1';
+      await evaluate(
+        `document.querySelector('[data-step-key="${stepKey}"] .step-head').click()`,
+      );
+      // 手順に合わせた課題の自動登録と反映を待つ
+      for (
+        let i = 0;
+        i < 20 && (await evaluate(`document.getElementById('record-start').disabled`));
+        i++
+      )
+        await sleep(300);
       if (await evaluate(`document.getElementById('record-start').disabled`))
-        throw new Error('画像検証用の記録を開始できません。');
+        throw new Error(
+          '画像検証用の記録を開始できません: ' +
+            (await evaluate(
+              `JSON.stringify({reason:document.getElementById('start-disabled').textContent,selected:document.getElementById('selected').textContent,phase:document.getElementById('phase').value,task:document.getElementById('task').value,repetition:document.getElementById('repetition').value,group:document.getElementById('group').value,participant:document.getElementById('participant').value,message:document.getElementById('message').textContent,step:document.querySelector('.step.current')?.dataset.stepKey,identity:document.getElementById('identity').textContent,health:document.getElementById('health').textContent})`,
+            )),
+        );
       await evaluate(`document.getElementById('record-start').click()`);
       await sleep(1100);
       if (
@@ -207,10 +223,59 @@ export async function captureConsole(output = join(root, '.local/console-preview
         throw new Error('記録を開始したブラウザーが計時できません。');
       return device.getSnapshot();
     };
-    await capture('01-initial', '接続後・新しい来訪', 'progress', previewSnapshot());
-    await capture('02-ready', '評価の手動選択', 'progress', ready);
+    await capture('01-initial', '接続後・新しい来訪', 'setup', previewSnapshot());
+    await capture('02-ready', '手順リストと課題の自動登録', 'baseline-fe-1', ready);
+    if (
+      !(await evaluate(`
+        document.querySelectorAll('.step').length === 23 &&
+        document.querySelector('.step.current').dataset.stepKey === 'baseline-fe-1' &&
+        document.querySelector('[data-step-key="setup"] .step-title').textContent === '準備・チェック' &&
+        document.querySelector('[data-step-key="records"] .step-title').textContent === '保存・回収確認' &&
+        document.getElementById('phase').value === 'Baseline' &&
+        document.getElementById('task').value === 'FigureEight' &&
+        document.getElementById('repetition').value === '1'
+      `))
+    )
+      throw new Error('手順リスト全体と現在の手順、自動登録が表示されません。');
+    await evaluate(`document.querySelector('.step.current .step-next').click()`);
+    await sleep(1600);
+    if (
+      !(await evaluate(
+        `document.querySelector('.step.current').dataset.stepKey==='baseline-fe-2' && document.getElementById('repetition').value==='2'`,
+      ))
+    )
+      throw new Error('次へで次の手順と課題へ進めません。');
+    await evaluate(`document.querySelector('.step.current .step-back').click()`);
+    await sleep(1600);
+    if (
+      !(await evaluate(
+        `document.querySelector('.step.current').dataset.stepKey==='baseline-fe-1' && document.getElementById('repetition').value==='1'`,
+      ))
+    )
+      throw new Error('戻るで前の手順と課題へ戻れません。');
+    // 手順を飛ばして直接移動し、完了済みの手順へも戻れること。
+    await evaluate(
+      `document.querySelector('[data-step-key="questionnaire"] .step-head').click()`,
+    );
+    await sleep(300);
+    if (
+      !(await evaluate(
+        `document.querySelector('.step.current').dataset.stepKey==='questionnaire'`,
+      ))
+    )
+      throw new Error('手順を飛ばして直接移動できません。');
+    await evaluate(
+      `document.querySelector('[data-step-key="baseline-fe-1"] .step-head').click()`,
+    );
+    await sleep(1600);
+    if (
+      !(await evaluate(
+        `document.querySelector('.step.current').dataset.stepKey==='baseline-fe-1' && !document.getElementById('record-start').disabled`,
+      ))
+    )
+      throw new Error('完了済みの手順へ戻って再実行できません。');
     const recording = await startTrial({ ...ready, status: '記録中' });
-    await capture('03-recording', '記録と計時の区別', 'progress', recording);
+    await capture('03-recording', '記録と計時の区別', '', recording);
     await evaluate(`document.getElementById('cue').click()`);
     await sleep(150);
     await evaluate(`window.previewAudioContext.suspend()`);
@@ -234,12 +299,12 @@ export async function captureConsole(output = join(root, '.local/console-preview
     if (await evaluate(`document.getElementById('cue').disabled`))
       throw new Error('取り消した開始合図を再予約できません。');
     await evaluate(`document.getElementById('cue').click()`);
-    await capture('16-preparing', 'PC開始合図・準備中', 'progress', {
+    await capture('16-preparing', 'PC開始合図・準備中', '', {
       ...recording,
       status: '記録中',
     });
     await sleep(2300);
-    await capture('17-timing-running', 'PCの正式時計・手動停止前', 'progress', {
+    await capture('17-timing-running', 'PCの正式時計・手動停止前', '', {
       ...recording,
       status: '記録中',
     });
@@ -271,20 +336,21 @@ export async function captureConsole(output = join(root, '.local/console-preview
     if (!(await evaluate(`document.getElementById('cue').disabled`)))
       throw new Error('計時済み試行の開始合図が再び有効になっています。');
     const training = await startTrial({ ...ready, phase: 'Training', status: '練習記録中' });
-    await capture('04-training', '練習終了と記録終了', 'progress', training);
+    await capture('04-training', '練習終了と記録終了', '', training);
     if (
       !(await evaluate(`
         !document.querySelector('#phase option[value="RetentionAssessment"]') &&
-        document.getElementById('training-timer').textContent === '練習5分' &&
+        document.getElementById('rest1-timer').textContent === '休憩1分' &&
         document.getElementById('rest-timer').textContent === '休憩2分' &&
-        document.getElementById('finishing-timer').textContent === '仕上げ1分' &&
-        document.getElementById('next-action').textContent.includes('練習5分') &&
+        document.getElementById('next-action').textContent.includes('周回を数え') &&
         document.getElementById('phase').value === 'Training' &&
-        document.getElementById('stopwatch').textContent === '0.0 s'
+        document.getElementById('stopwatch').textContent === '0.0 s' &&
+        document.querySelector('.step.current .lap-remaining').textContent === 'あと 9 回' &&
+        document.querySelector('.step.current .lap-detail').textContent.includes('0 / 9 回')
       `))
     )
       throw new Error('実験手順と時点・目安タイマーが一致しません。');
-    for (const [id, seconds] of [['training-timer', 300], ['rest-timer', 120], ['finishing-timer', 60]]) {
+    for (const [id, seconds] of [['rest1-timer', 60], ['rest-timer', 120]]) {
       const beforeReminder = JSON.stringify(device.getSnapshot());
       await evaluate(`
         window.previewNow = performance.now.bind(performance);
@@ -310,17 +376,51 @@ export async function captureConsole(output = join(root, '.local/console-preview
         delete performance.now; delete window.previewNow; delete window.previewClockOffset;
       `);
     }
-    await evaluate(`document.getElementById('training-end').click()`);
+    await evaluate(`
+      document.querySelector('.step.current .lap-plus').click();
+      document.querySelector('.step.current .lap-plus').click();
+    `);
+    if (
+      !(await evaluate(
+        `document.querySelector('.step.current .lap-remaining').textContent==='あと 7 回'`,
+      ))
+    )
+      throw new Error('周回数を数えて残りを表示できません。');
+    await sleep(900); // 目安タイマーの固定時計を戻した後の再描画を待つ
+    if (
+      !(await evaluate(
+        `document.getElementById('training-end').disabled && document.getElementById('training-end').textContent.includes('あと')`,
+      ))
+    )
+      throw new Error('記録開始から30秒のFB停止ガードが働いていません。');
+    device.setSnapshot({ ...device.getSnapshot(), trainingEnded: true });
     await sleep(1100);
     await capture(
       '05-training-end',
       'FB終了後も安全停止まで記録',
-      'progress',
+      '',
       device.getSnapshot(),
     );
-    await capture('06-small-pc', '小さいPC画面', 'progress', ready, 1000, 900);
+    if (await evaluate(`document.getElementById('training-resume').hidden`))
+      throw new Error('FB停止後に再開ボタンが表示されません。');
+    await evaluate(`document.getElementById('record-end').click()`);
+    await sleep(1100);
+    await evaluate(`document.querySelector('.step.current .step-next').click()`);
+    await sleep(1100);
+    const lapRecord = JSON.parse(readFileSync(operatorFile, 'utf8')).entries.findLast(
+      (e: any) => e.type === 'practice_laps',
+    );
+    if (lapRecord?.completed !== 2 || lapRecord?.target !== 9 || lapRecord?.task !== 'FigureEight')
+      throw new Error('数えた周回数が保存されていません。');
+    if (
+      !(await evaluate(
+        `document.querySelector('.step.current').dataset.stepKey==='rest-1'`,
+      ))
+    )
+      throw new Error('練習ブロックの次が1分休憩になっていません。');
+    await capture('06-small-pc', '小さいPC画面', 'baseline-fe-1', ready, 1000, 900);
     await capture('07-settings', '入力・5台・左右軸校正', 'setup', ready);
-    await capture('08-understanding', '左右の見本と口頭回答', 'answers', ready);
+    await capture('08-understanding', '左右の見本と口頭回答', 'understanding', ready);
     await evaluate(`document.querySelector('#examples button[data-modality="Auditory"]').click()`);
     await sleep(1100);
     const exampleRecord = JSON.parse(readFileSync(operatorFile, 'utf8')).entries.findLast(
@@ -336,18 +436,18 @@ export async function captureConsole(output = join(root, '.local/console-preview
     await capture(
       '09-questionnaire',
       '6領域と未回答の区別',
-      'answers',
+      'questionnaire',
       ready,
       1440,
       1100,
       '#scales',
     );
     await capture('10-records', '保存先と回収', 'records', ready);
-    await capture('11-missing', '手首欠測だけでは提示を止めない', 'progress', {
+    await capture('11-missing', '手首欠測だけでは提示を止めない', 'baseline-fe-1', {
       ...ready,
       devices: ready.devices.map((d: any, i: number) => ({ ...d, valid: i >= 2 })),
     });
-    await capture('12-interrupted', '通信・中断後の手動判断', 'progress', {
+    await capture('12-interrupted', '通信・中断後の手動判断', 'baseline-fe-1', {
       ...ready,
       status: '未完了',
       error: 'operator_connection_lost',
@@ -361,11 +461,11 @@ export async function captureConsole(output = join(root, '.local/console-preview
       exportStatus: 'PCへコピー・SHA-256照合済み。元記録を保持。',
     });
     const laptop = await startTrial({ ...ready, status: '記録中' });
-    await capture('18-laptop', 'ノートPC・主操作が画面内', 'progress', laptop, 1366, 768);
+    await capture('18-laptop', 'ノートPC・主操作が画面内', '', laptop, 1366, 768);
     shots.pop(); // The final image below is the evidence for this viewport, after the cue starts.
     await evaluate(`document.getElementById('cue').click()`);
     await sleep(3300);
-    await capture('18-laptop', 'ノートPC・計時中の主操作が画面内', 'progress', laptop, 1366, 768);
+    await capture('18-laptop', 'ノートPC・計時中の主操作が画面内', '', laptop, 1366, 768);
     const offscreen = await evaluate(
       `['cue','time-stop','record-end','abort'].filter(id=>{const e=document.getElementById(id);if(!e.getClientRects().length)return false;const r=e.getBoundingClientRect();return r.bottom>innerHeight||r.left<0||r.right>innerWidth;})`,
     );
@@ -423,15 +523,15 @@ export async function captureConsole(output = join(root, '.local/console-preview
     );
     await evaluate(`document.querySelector('details.technical').open=false`);
     await capture(
-      '28-four-entries',
-      '独立した4つの準備機能',
+      '28-five-entries',
+      '独立した5つの準備機能',
       'setup',
       { ...ready, preparation: preparationFixture('Home') },
       1366,
       768,
     );
-    if (!(await evaluate(`document.querySelectorAll('#preparation-entries button').length===4`)))
-      throw new Error('準備機能の4つの入口がありません。');
+    if (!(await evaluate(`document.querySelectorAll('#preparation-entries button').length===5`)))
+      throw new Error('準備機能の5つの入口がありません。');
     if (
       !(await evaluate(
         `(()=>{const e=document.getElementById('align-display'),r=e.getBoundingClientRect();return !e.disabled&&r.top>=0&&r.bottom<=innerHeight;})()`,
@@ -446,7 +546,7 @@ export async function captureConsole(output = join(root, '.local/console-preview
     )
       throw new Error('準備機能の入口が横並びで画面内に収まりません。');
     const beforeFree = readFileSync(operatorFile, 'utf8');
-    await evaluate(`document.querySelector('#preparation-entries>div:last-child button').click()`);
+    await evaluate(`document.querySelector('#preparation-entries>div:nth-child(4) button').click()`);
     await sleep(1100);
     await capture(
       '29-free-menu',
@@ -456,7 +556,7 @@ export async function captureConsole(output = join(root, '.local/console-preview
       1366,
       768,
     );
-    await evaluate(`document.querySelector('#guide-actions button').click()`);
+    await evaluate(`document.querySelectorAll('#guide-actions button')[1].click()`);
     await sleep(1100);
     if (device.getSnapshot().preparation.stage !== 'Free')
       throw new Error('視覚の自由走行を開始できません。');
@@ -483,9 +583,9 @@ export async function captureConsole(output = join(root, '.local/console-preview
     await evaluate(`document.getElementById('prep-cancel').click()`);
     await sleep(1100);
     await capture('31-free-result', '自由走行の手動終了', 'setup', device.getSnapshot(), 1366, 768);
-    await evaluate(`document.querySelector('#preparation-entries>div:last-child button').click()`);
+    await evaluate(`document.querySelector('#preparation-entries>div:nth-child(4) button').click()`);
     await sleep(1100);
-    await evaluate(`document.querySelectorAll('#guide-actions button')[1].click()`);
+    await evaluate(`document.querySelectorAll('#guide-actions button')[2].click()`);
     await sleep(1100);
     await capture('32-free-auditory', '聴覚の自由走行', 'setup', device.getSnapshot(), 1366, 768);
     const lost = structuredClone(device.getSnapshot());
@@ -571,9 +671,14 @@ export async function captureConsole(output = join(root, '.local/console-preview
       throw new Error('追跡復帰後も登録ボタンが無効です。');
     const orphan = { ...ready, running: true, trialId: 'reloaded-unowned-trial' };
     device.setSnapshot(orphan);
+    await evaluate(`
+      const flow = JSON.parse(localStorage.getItem('wheelchair-flow') || '{}');
+      flow.stepIndex = 3;
+      localStorage.setItem('wheelchair-flow', JSON.stringify(flow));
+    `);
     await call('Page.reload');
     await sleep(1400);
-    await capture('25-reloaded', '再読込後の時計を誤って再開しない', 'progress', orphan, 1366, 768);
+    await capture('25-reloaded', '再読込後の時計を誤って再開しない', '', orphan, 1366, 768);
     if (
       !(await evaluate(
         `document.getElementById('cue').disabled&&document.getElementById('record-end').disabled&&document.getElementById('next-action').textContent.includes('引き継げません')`,
@@ -599,7 +704,7 @@ export async function captureConsole(output = join(root, '.local/console-preview
       deviceScaleFactor: 1,
       mobile: false,
     });
-    await evaluate(`document.querySelector('[data-page="progress"]').click();window.scrollTo(0,0)`);
+    await evaluate(`document.querySelector('[data-step-key="baseline-fe-1"] .step-head').click();window.scrollTo(0,0)`);
     await sleep(100);
     const stale = await call('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(output, '15-disconnected.png'), Buffer.from(stale.data, 'base64'));

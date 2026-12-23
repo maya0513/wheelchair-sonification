@@ -32,24 +32,29 @@
         ><span id="connection" class="badge">接続待ち</span>
       </div>
     </header>
-    <div class="app-shell">
-      <nav aria-label="主な操作">
-        <button data-page="setup"><span>01</span>準備・チェック</button
-        ><button data-page="progress"><span>02</span>実験</button
-        ><button data-page="answers"><span>03</span>回答</button
-        ><button data-page="records"><span>04</span>記録</button>
-        <p>実験の進行は実施者が判断します。</p>
-      </nav>
-      <main>
-        <div id="message" role="status" hidden></div>
-        <div id="system-problem" class="issue" role="status" hidden></div>
-        <section id="setup">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">PREPARATION</p>
-              <h1>準備・チェック</h1>
-            </div>
-          </div>
+    <main>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">EXPERIMENT FLOW</p>
+          <h1>実験の手順</h1>
+        </div>
+        <div class="flow-meta">
+          <p id="identity">来訪未作成</p>
+          <p id="flow-progress" class="hint"></p>
+        </div>
+      </div>
+      <p class="hint flow-intro">
+        上から順に進めます。各手順の操作はその手順の中にあります。終わったら「次へ」。手順名を押せば、飛ばす・戻る・やり直すこともいつでもできます。課題は手順に合わせて自動で登録されます。
+      </p>
+      <div id="message" role="status" hidden></div>
+      <div id="system-problem" class="issue" role="status" hidden></div>
+      <ol id="flow" class="flow"></ol>
+      <p id="health" class="hint"></p>
+      <p class="hint">実名・同意書・対応表を入力しないでください。</p>
+
+      <!-- 操作パネルは console.js が現在の手順の中へ移します。 -->
+      <div id="panels" hidden>
+        <div id="panel-setup">
           <div id="preparation-entries" class="preparation-entries" aria-label="準備機能"></div>
           <div class="card gaze-card">
             <div class="section-heading">
@@ -58,9 +63,7 @@
             <div class="gaze-blocks">
               <div class="gaze-block">
                 <h2 class="subhead">1. 表示位置</h2>
-                <p>
-                  参加者が座って正面を向き、車いすが止まっている状態で押します。表示が視線の正面に揃います。
-                </p>
+                <p>座って正面を向き、止まっている状態で押します。</p>
                 <div class="row">
                   <button id="align-display">表示位置を合わせる</button>
                 </div>
@@ -70,8 +73,7 @@
               <div class="gaze-block">
                 <h2 class="subhead">2. 眼球校正</h2>
                 <p>
-                  参加者に、HMDの「設定 → 入力 →
-                  アイトラッカー」で校正してもらいます。終わったら取得状態を確認して、確認済みにします。これは実施者の確認記録で、精度の合否判定ではありません。
+                  HMDの「設定 → 入力 → アイトラッカー」で校正してもらい、終わったら確認済みにします。精度の合否判定ではありません。
                 </p>
                 <div class="row">
                   <button id="eye-calibration">眼球校正を確認済みにする</button>
@@ -131,9 +133,7 @@
                 <text x="146" y="203">車体</text>
               </svg>
               <div id="role-status"></div>
-              <p class="hint">
-                トラッカー5台（左右車輪・車体・両手首）を使います。手首は元データの記録用です。
-              </p>
+              <p class="hint">トラッカー5台（左右車輪・車体・両手首）。手首は記録用です。</p>
             </div>
           </div>
           <div class="card">
@@ -177,30 +177,54 @@
               </div>
               <h2>取得中の機器</h2>
               <div id="setup-device-poses"></div>
+              <h2>機器の一覧</h2>
+              <div id="devices"></div>
             </div>
           </details>
-        </section>
-        <section id="progress" hidden>
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">EXPERIMENT</p>
-              <h1>実験</h1>
-            </div>
-            <p id="identity">来訪未作成</p>
-          </div>
           <div class="card compact">
+            <h2>参加者の来訪</h2>
             <div class="row">
               <label>研究ID<input id="participant" placeholder="P001" maxlength="40" /></label
-              ><button id="create">新しい来訪</button
-              ><label
-                >群<select id="group">
-                  <option value="">未登録</option>
-                  <option value="Auditory">聴覚</option>
-                  <option value="Visual">視覚</option>
-                  <option value="NoFeedback">追加FBなし</option>
-                </select></label
-              ><button id="apply-group">群を登録</button>
+              ><button id="create" class="primary">新しい来訪</button>
             </div>
+            <p class="hint">来訪を作ると、以降の手順で課題が自動登録されます。</p>
+          </div>
+        </div>
+
+        <div id="panel-trial" class="card trial-card">
+          <div class="section-heading">
+            <h2 id="selected">課題未登録</h2>
+            <span id="record-state" class="hint">停止中</span>
+          </div>
+          <div class="trial-body">
+            <div>
+              <output id="stopwatch">0.0 s</output>
+              <p id="next-action">記録開始のあと、開始合図を出します。</p>
+            </div>
+            <div class="trial-actions">
+              <button id="record-start" class="primary">記録開始</button
+              ><button id="cue" class="primary">3秒準備 → 開始合図</button
+              ><button id="time-stop" class="primary">ゴール・計時終了［Space］</button>
+            </div>
+          </div>
+          <div class="trial-secondary">
+            <button id="record-end">安全停止後・記録終了</button
+            ><button id="abort" class="danger">中止・未完了</button>
+          </div>
+          <div class="trial-fb">
+            <span class="hint">フィードバック（開始合図とは別の場所です）</span>
+            <button id="training-resume" class="primary">FB再開</button
+            ><button id="training-end">練習終了・FB停止</button>
+          </div>
+          <p id="start-disabled" class="hint"></p>
+          <p id="timing-note" class="hint">
+            開始音から手動停止までをPCで計時します。実際の音の出力遅延は別途確認します。
+          </p>
+          <details class="technical">
+            <summary>例外：課題を手動で変更する</summary>
+            <p class="hint">
+              通常は手順に合わせて自動登録されます。再試行などで変える場合だけ使います。次の手順へ進むと自動登録に戻ります。
+            </p>
             <div class="row selection">
               <label
                 >時点<select id="phase">
@@ -223,138 +247,96 @@
                   value="1" /></label
               ><button id="apply-selection">課題を登録</button>
             </div>
-          </div>
-          <div class="card trial-card">
-            <div class="section-heading">
-              <h2 id="selected">課題未登録</h2>
-              <span id="record-state" class="hint">停止中</span>
-            </div>
-            <div class="trial-body">
-              <div>
-                <output id="stopwatch">0.0 s</output>
-                <p id="next-action">参加者と課題を登録してください。</p>
-              </div>
-              <div class="trial-actions">
-                <button id="record-start" class="primary">記録開始</button
-                ><button id="cue" class="primary">3秒準備 → 開始合図</button
-                ><button id="time-stop" class="primary">ゴール・計時終了［Space］</button
-                ><button id="record-end">安全停止後・記録終了</button
-                ><button id="abort" class="danger">中止・未完了</button
-                ><button id="training-resume" class="primary">FB再開</button
-                ><button id="training-end">練習終了・FB停止</button>
-              </div>
-            </div>
-            <p id="start-disabled" class="hint"></p>
-            <p id="timing-note" class="hint">
-              開始音から手動停止までをPCで計時します。実際の音の出力遅延は別途確認します。
-            </p>
-          </div>
-          <div class="card timer-card">
-            <strong>目安タイマー</strong><button id="training-timer">練習5分</button
-            ><button id="rest-timer">休憩2分</button
-            ><button id="finishing-timer">仕上げ1分</button
-            ><button id="timer-cancel" class="text-button">取消</button
-            ><output id="reminder">未開始</output>
-          </div>
-          <p id="health" class="hint"></p>
-          <details class="technical">
-            <summary>機器の一覧</summary>
-            <div id="devices"></div>
           </details>
-        </section>
-        <section id="answers" hidden>
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">RESPONSES</p>
-              <h1>理解確認・質問紙</h1>
-            </div>
-            <p>同じ参加者IDでPCへ保存します。</p>
+        </div>
+
+        <div id="panel-group" class="card compact">
+          <div class="row">
+            <label
+              >群<select id="group">
+                <option value="">未登録</option>
+                <option value="Auditory">聴覚</option>
+                <option value="Visual">視覚</option>
+                <option value="NoFeedback">追加FBなし</option>
+              </select></label
+            ><button id="apply-group" class="primary">群を登録</button>
           </div>
-          <div class="card">
-            <h2>音と表示の見本（理解確認）</h2>
-            <p>
-              練習の前に、音と表示で左右の違いと速さの違いが分かるか確かめます。事前評価の後、群を伝える前に、座って止まった状態で全員に音と表示の両方を行います。合否を判定するものではありません。
-            </p>
+          <p id="group-state" class="hint"></p>
+        </div>
+
+        <div id="panel-timer" class="card timer-card">
+          <strong>休憩タイマー</strong><button id="rest1-timer">休憩1分</button
+          ><button id="rest-timer">休憩2分</button
+          ><button id="timer-cancel" class="text-button">取消</button
+          ><output id="reminder">未開始</output>
+        </div>
+
+        <div id="panel-understanding" class="card">
+          <p>座って止まった状態で、全員に音と表示の両方を行います。合否判定ではありません。</p>
+          <p class="read-aloud">
+            音の前に：「これから、練習で使う音と表示の見本を出します。まず音です。左と右のどちらから聞こえたか、両方から聞こえたらどちらの音が高かったかを答えてください。分からなければ、そのまま分からないと言ってください。」<br />
+            表示の前に：「次に表示です。左と右のどちらの棒が伸びたか、両方伸びたらどちらが高く伸びたかを答えてください。分からなければ、そのまま分からないと言ってください。」
+          </p>
+          <ol class="compact-list">
+            <li>音・表示とも「左だけ」「右だけ」「左が速い」の順に1回ずつ。ボタン名は言いません。</li>
+            <li>
+              「左だけ」「右だけ」の後は、音「今の音は、左と右のどちらから聞こえましたか」／表示「今のは、左と右のどちらの棒が伸びましたか」。
+            </li>
+            <li>
+              「左が速い」の後は、音「今の音は、左と右のどちらの音が高かったですか」／表示「今のは、左と右のどちらの棒が高く伸びましたか」。
+            </li>
+            <li>
+              答えを書いて保存します。例：音（左だけ→左、右だけ→右、速さ→左）／表示（左だけ→左、右だけ→右、速さ→分からない）。再説明・聞きにくさ・見えにくさ・不快感も一緒に書きます。
+            </li>
+          </ol>
+          <div id="examples"></div>
+          <p id="example-status" class="hint" aria-live="polite"></p>
+          <details class="technical">
+            <summary>見本の強さ（技術情報）</summary>
+            <p id="example-range" class="hint"></p>
+          </details>
+          <label>参加者の答えと気付いたこと<textarea id="understanding" rows="3"></textarea></label
+          ><button id="save-understanding" class="primary">理解確認を保存</button>
+        </div>
+
+        <div id="panel-questionnaire" class="card">
+          <p>読み上げ、参加者の答えを入力します。未回答は空欄にします。</p>
+          <p class="read-aloud">
+            「練習のときのことを思い出して答えてください。6つの質問に、それぞれ0から100の数字で答えてもらいます。0が一番低く、100が一番高いという意味です。だいたいの感覚で構いません。10刻みくらいで答えてください。」
+          </p>
+          <div id="scales"></div>
+          <div style="margin-top: 2rem">
+            <h3>VR酔い（NASA-TLXとは別に記録）</h3>
             <p class="read-aloud">
-              音の前に：「これから、練習で使う音と表示の見本を出します。まず音です。左と右のどちらから聞こえたか、両方から聞こえたらどちらの音が高かったかを答えてください。分からなければ、そのまま分からないと言ってください。」<br />
-              表示の前に：「次に表示です。左と右のどちらの棒が伸びたか、両方伸びたらどちらが高く伸びたかを答えてください。分からなければ、そのまま分からないと言ってください。」
+              「最後に、ゴーグルを付けている間の酔いや気持ち悪さについて聞きます。0がまったくなし、100がとても強い、として、数字で答えてください。」
             </p>
-            <ol>
-              <li>音のボタンを「左だけ」「右だけ」「左が速い」の順に、1回ずつ押します。</li>
-              <li>表示のボタンも同じ順に、1回ずつ押します。ボタン名は参加者に言いません。</li>
-              <li>
-                「左だけ」「右だけ」の後は、音なら「今の音は、左と右のどちらから聞こえましたか」、表示なら「今のは、左と右のどちらの棒が伸びましたか」と聞きます。
-              </li>
-              <li>
-                「左が速い」の後は、音なら「今の音は、左と右のどちらの音が高かったですか」、表示なら「今のは、左と右のどちらの棒が高く伸びましたか」と聞きます。
-              </li>
-              <li>
-                答えを下の欄に書き、「理解確認を保存」を押します。例：音（左だけ→左、右だけ→右、速さ→左）／表示（左だけ→左、右だけ→右、速さ→分からない）。再説明したこと、聞きにくさ、見えにくさ、不快な感じがあれば一緒に書きます。
-              </li>
-            </ol>
-            <div id="examples"></div>
-            <p id="example-status" class="hint" aria-live="polite"></p>
-            <details class="technical">
-              <summary>見本の強さ（技術情報）</summary>
-              <p id="example-range" class="hint"></p>
-            </details>
-            <label>参加者の答えと気付いたこと<textarea id="understanding" rows="3"></textarea></label
-            ><button id="save-understanding" class="primary">理解確認を保存</button>
-          </div>
-          <div class="card">
-            <h2>練習の後の質問</h2>
-            <p>実施者が読み上げ、参加者の答えを入力します。未回答は空欄にします。</p>
-            <p class="read-aloud">
-              「練習のときのことを思い出して答えてください。6つの質問に、それぞれ0から100の数字で答えてもらいます。0が一番低く、100が一番高いという意味です。だいたいの感覚で構いません。10刻みくらいで答えてください。」
-            </p>
-            <div id="scales"></div>
-            <div style="margin-top: 2rem">
-              <h3>VR酔い（NASA-TLXとは別に記録）</h3>
-              <p class="read-aloud">
-                「最後に、ゴーグルを付けている間の酔いや気持ち悪さについて聞きます。0がまったくなし、100がとても強い、として、数字で答えてください。」
-              </p>
-              <div class="scale-item">
-                <div>
-                  <strong>酔い・不快感</strong>
-                  <span class="hint">0：まったくなし ／ 100：とても強い</span>
-                </div>
-                <input
-                  id="vr-sickness"
-                  type="number"
-                  min="0"
-                  max="100"
-                  aria-label="酔い・不快感"
-                />
+            <div class="scale-item">
+              <div>
+                <strong>酔い・不快感</strong>
+                <span class="hint">0：まったくなし ／ 100：とても強い</span>
               </div>
-            </div>
-            <p class="read-aloud">
-              「最後に、目・耳・腕の疲れ、酔いや不快な感じ、漕ぎ方で気付いたこと、音や表示の使いやすさについて、何かあれば教えてください。」
-            </p>
-            <label>自由記述<textarea id="question-notes" rows="3"></textarea></label
-            ><button id="save-questionnaire" class="primary">質問紙を保存</button>
-          </div>
-        </section>
-        <section id="records" hidden>
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">DATA</p>
-              <h1>記録と回収</h1>
+              <input id="vr-sickness" type="number" min="0" max="100" aria-label="酔い・不快感" />
             </div>
           </div>
-          <div class="card">
-            <h2>PCの保存先</h2>
-            <p id="data-path" class="path"></p>
-            <p id="export-state"></p>
-            <div class="row">
-              <button id="export" class="primary">未回収の記録をコピー</button
-              ><button id="export-usb">USB用ZIPをDownloadへ</button>
-            </div>
-            <p class="hint">チェック記録と研究試行を回収できます。元データはゴーグルに残ります。</p>
-            <div id="archives"></div>
+          <p class="read-aloud">
+            「最後に、目・耳・腕の疲れ、酔いや不快な感じ、漕ぎ方で気付いたこと、音や表示の使いやすさについて、何かあれば教えてください。」
+          </p>
+          <label>自由記述<textarea id="question-notes" rows="3"></textarea></label
+          ><button id="save-questionnaire" class="primary">質問紙を保存</button>
+        </div>
+
+        <div id="panel-records" class="card">
+          <h2>PCの保存先</h2>
+          <p id="data-path" class="path"></p>
+          <p id="export-state"></p>
+          <div class="row">
+            <button id="export" class="primary">未回収の記録をコピー</button
+            ><button id="export-usb">USB用ZIPをDownloadへ</button>
           </div>
-          <p class="hint">実名・同意書・対応表を入力しないでください。</p>
-        </section>
-      </main>
-    </div>
+          <p class="hint">チェック記録と研究試行を回収できます。元データはゴーグルに残ります。</p>
+          <div id="archives"></div>
+        </div>
+      </div>
+    </main>
   </body>
 </html>

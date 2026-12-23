@@ -187,14 +187,6 @@ async function startCue() {
   });
   message('開始合図を予約しました。ゴールで計時終了を押してください。');
 }
-for (const button of document.querySelectorAll('[data-page]'))
-  button.onclick = () => {
-    for (const section of document.querySelectorAll('main>section:not(#pairing)'))
-      section.hidden = section.id !== button.dataset.page;
-    for (const tab of document.querySelectorAll('[data-page]'))
-      tab.classList.toggle('selected', tab === button);
-    message('');
-  };
 click('pair', async () => {
   const candidate = view?.candidates?.[0];
   if (!candidate) throw new Error('ゴーグルの接続を待ってください。');
@@ -241,6 +233,7 @@ const phases = [
   ],
   tasks = ['None', 'Straight', 'FigureEight'];
 click('apply-selection', () => {
+  manualOverride = true;
   const phase = phases.indexOf($('phase').value);
   const task = tasks.indexOf($('task').value);
   const repetition = Number($('repetition').value);
@@ -287,9 +280,8 @@ const startReminder = (name, minutes) => {
   reminderEnd = performance.now() + minutes * 60000;
   reminderName = name;
 };
-click('training-timer', () => startReminder('練習', 5));
+click('rest1-timer', () => startReminder('休憩', 1));
 click('rest-timer', () => startReminder('休憩', 2));
-click('finishing-timer', () => startReminder('仕上げ', 1));
 click('timer-cancel', () => {
   reminderEnd = 0;
 });
@@ -462,6 +454,10 @@ for (const id of ['participant', 'group', 'phase', 'task', 'repetition']) {
   $(id).addEventListener('input', render);
   $(id).addEventListener('change', render);
 }
+for (const id of ['phase', 'task', 'repetition'])
+  $(id).addEventListener('change', () => {
+    manualOverride = true;
+  });
 function render() {
   if (!view) return;
   $('mode').textContent = view.state?.sourceKind?.startsWith('synthetic')
@@ -515,6 +511,11 @@ function render() {
   $('system-problem').textContent = systemProblem;
   if (state && oldVisit !== state.visitId) {
     oldVisit = state.visitId;
+    if (state.visitId && flowVisitId && flowVisitId !== state.visitId) resetFlow(state.visitId);
+    else if (state.visitId && !flowVisitId) {
+      flowVisitId = state.visitId;
+      persistFlow();
+    }
     $('participant').value = state.participantId || '';
     $('group').value = ['Auditory', 'Visual', 'NoFeedback'].includes(state.group)
       ? state.group
@@ -572,7 +573,9 @@ function render() {
             : $('participant').value.trim() !== state.participantId
               ? '研究IDの変更は新しい来訪で登録してください。'
               : draftTask
-                ? '課題の変更を登録してください。'
+                ? manualOverride
+                  ? '課題の変更を登録してください。'
+                  : '手順の課題を登録しています…'
                 : draftGroup
                   ? '群の変更を登録してください。'
                   : state.phase === 'Training' && state.group === 'unallocated'
@@ -584,7 +587,7 @@ function render() {
                         : state?.phase === 'Training' &&
                             state?.group === 'Visual' &&
                             !state?.displayAligned
-                          ? '準備画面で表示位置を合わせてください。'
+                          ? '準備・チェックの手順へ戻って表示位置を合わせてください。'
                           : '';
   $('record-start').disabled = !!startReason || active;
   $('start-disabled').textContent = active ? '' : startReason;
@@ -661,14 +664,14 @@ function render() {
     b.disabled = !!exampleReason || visualNotAligned;
     b.title = b.disabled
       ? visualNotAligned && !exampleReason
-        ? '表示位置合わせが終わるまで押せません。準備・チェック画面で表示位置を合わせてください。'
+        ? '表示位置合わせが終わるまで押せません。準備・チェックの手順へ戻って表示位置を合わせてください。'
         : exampleReason
       : '';
   }
   $('example-status').textContent = exampleReason
     ? exampleReason
     : !state?.displayAligned
-      ? '音の見本は出せます。表示の見本は、表示位置合わせが終わるまで押せません。準備・チェック画面で表示位置を合わせてください。'
+      ? '音の見本は出せます。表示の見本は、表示位置合わせが終わるまで押せません。準備・チェックの手順へ戻って表示位置を合わせてください。'
       : '音と表示の見本を出せます。';
   $('example-range').textContent = exampleUnavailable
     ? '見本の強さを取得できません。APKとPCを同じ版に更新してください。'
@@ -694,6 +697,7 @@ function render() {
     ['preparing', 'running'].includes(cs) ||
     clock.hasResultFor(state?.trialId);
   $('time-stop').hidden = !active || cs !== 'running';
+  document.querySelector('.trial-fb').hidden = !active || !training;
   $('training-end').hidden = !active || !training || state?.trainingEnded;
   $('training-resume').hidden = !active || !training || !state?.trainingEnded;
   $('record-end').hidden = !active;
@@ -703,7 +707,7 @@ function render() {
     : training
       ? state.trainingEnded
         ? 'FB停止済み。再開するか、安全停止後に記録を終了します。'
-        : '目安は練習5分（仕上げは1分）。練習終了でFBを止め、安全停止まで記録します。'
+        : '周回を数え、残りを伝えます。決めた回数を終えたら練習終了でFBを止め、安全停止まで記録します。'
       : cs === 'preparing'
         ? '開始音を準備中です。'
         : cs === 'running'
@@ -717,6 +721,7 @@ function render() {
     $('cue').hidden = true;
   }
   renderPreparation(usable, active, busy);
+  renderFlow();
   $('devices').replaceChildren(
     ...(state?.devices || []).map((d) => {
       const e = document.createElement('div');
@@ -775,6 +780,377 @@ function render() {
     }),
   );
 }
+
+// ---- 実験の流れ（手順リスト） ----
+// 課題の登録は手順から自動で行う。保存・通信の形式は従来どおり
+// setSelection / start / finishTrial などの既存コマンドだけを使う。
+const PACE =
+  '安全な範囲で、無理のない速さで進んでください。止まっても、ゆっくりでも大丈夫です。線から外れてもそのまま続けてください。';
+const FE_SAY =
+  '「開始音が鳴ったら、ゴーグルに表示される8の字の線に沿って2周してください。' +
+  PACE +
+  '途中で中央を通る時はゴールではありません。スタートの印に戻ってきて、2周目を終えて印を通過してから、その先でゆっくり止まってください。」';
+const ST_SAY =
+  '「開始音が鳴ったら、ゴーグルに表示される水色の線の中心に車いすの中心を合わせ続けて、コースを1周してください。' +
+  PACE +
+  'スタートの印の位置に戻ってきたら、印を通過してから、その先でゆっくり止まってください。」';
+const PRACTICE_INTRO =
+  '「これから練習をします。8の字を9回、線課題を10周、8の字を9回、線課題を10周の順に行います。8の字は1回で2周です。間には1分の休憩を入れます。' +
+  PACE +
+  '途中で一休みしたくなったら、止まって休んでください。再開するときは声をかけてください。」\n' +
+  '「練習中、私は走っている間は声をかけません。声をかけないのは条件をそろえるためです。止まっているときに、残りの回数だけをお伝えします。痛みや気分の悪さがあれば、いつでも止まって伝えてください。」\n' +
+  '「練習中、音または棒が車輪の回る速さを表すことがあります。左は左車輪、右は右車輪です。前後どちらへ回しても、速いほど音が高く／縦の棒が上へ伸びます。目標値や正誤の指示ではありません。周囲の確認を優先してください。」';
+const trial = (key, title, phase, task, repetition, say, note = '') => ({
+  key,
+  title,
+  kind: 'trial',
+  phase,
+  task,
+  repetition,
+  say,
+  note,
+});
+const practice = (key, title, task, block, target, unit) => ({
+  key,
+  title,
+  kind: 'practice',
+  phase: 'Training',
+  task,
+  repetition: block,
+  target,
+  unit,
+});
+const STEPS = [
+  { key: 'setup', title: '準備・チェック', kind: 'setup', panel: 'panel-setup',
+    note: '接続・登録・校正・表示位置・眼球校正を確認し、研究IDで来訪を作ります。' },
+  trial('prep-fe', '共通習熟：8の字 1回', 'Preparation', 'FigureEight', 1, FE_SAY,
+    '追加FBなし。停止と方向転換もここで練習します。'),
+  trial('prep-straight', '共通習熟：線課題 1回', 'Preparation', 'Straight', 1, ST_SAY, '追加FBなし。'),
+  trial('baseline-fe-1', '事前評価：8の字 1回目', 'Baseline', 'FigureEight', 1, FE_SAY, '追加FBなし。'),
+  trial('baseline-fe-2', '事前評価：8の字 2回目', 'Baseline', 'FigureEight', 2, FE_SAY,
+    '位置を戻し、原則30秒休んでから始めます。'),
+  trial('baseline-straight-1', '事前評価：線課題 1回目', 'Baseline', 'Straight', 1, ST_SAY, '追加FBなし。'),
+  trial('baseline-straight-2', '事前評価：線課題 2回目', 'Baseline', 'Straight', 2, ST_SAY,
+    '位置を戻し、原則30秒休んでから始めます。'),
+  { key: 'understanding', title: '音と表示の理解確認', kind: 'panel', panel: 'panel-understanding',
+    note: '群を伝える前に行います。' },
+  { key: 'group', title: '群の登録', kind: 'group', panel: 'panel-group',
+    note: '割付表の群を登録します。練習の前に登録してください。' },
+  practice('training-fe-1', '練習：8の字 ブロック1（9回）', 'FigureEight', 1, 9, '回'),
+  { key: 'rest-1', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
+    say: '「ここまでです。1分休憩します。」' },
+  practice('training-straight-1', '練習：線課題 ブロック1（10周）', 'Straight', 1, 10, '周'),
+  { key: 'rest-2', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
+    say: '「ここまでです。1分休憩します。」' },
+  practice('training-fe-2', '練習：8の字 ブロック2（9回）', 'FigureEight', 2, 9, '回'),
+  { key: 'rest-3', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
+    say: '「ここまでです。1分休憩します。」' },
+  practice('training-straight-2', '練習：線課題 ブロック2（10周）', 'Straight', 2, 10, '周'),
+  { key: 'rest-4', title: '休憩 2分（直後評価の前）', kind: 'rest', panel: 'panel-timer', minutes: 2,
+    say: '「ここまでです。2分休憩します。」' },
+  trial('immediate-fe-1', '直後評価：8の字 1回目', 'ImmediateAssessment', 'FigureEight', 1, FE_SAY, '追加FBなし。'),
+  trial('immediate-fe-2', '直後評価：8の字 2回目', 'ImmediateAssessment', 'FigureEight', 2, FE_SAY,
+    '位置を戻し、原則30秒休んでから始めます。'),
+  trial('immediate-straight-1', '直後評価：線課題 1回目', 'ImmediateAssessment', 'Straight', 1, ST_SAY, '追加FBなし。'),
+  trial('immediate-straight-2', '直後評価：線課題 2回目', 'ImmediateAssessment', 'Straight', 2, ST_SAY,
+    '位置を戻し、原則30秒休んでから始めます。'),
+  { key: 'questionnaire', title: '質問紙', kind: 'panel', panel: 'panel-questionnaire',
+    note: '練習中の負担とVR酔いを聞きます。' },
+  { key: 'records', title: '保存・回収確認', kind: 'panel', panel: 'panel-records',
+    note: '回収結果を確認して終わります。' },
+];
+let stepIndex = 0;
+let manualOverride = false;
+let autoKey = '';
+let autoAt = 0;
+let flowVisitId = '';
+// 周回数・一休みは手順ごとに数える。保存済みの値は二重に保存しない。
+const laps = {};
+for (const step of STEPS)
+  if (step.kind === 'practice')
+    laps[step.key] = { done: 0, breaks: 0, breakSeconds: 0, breakSince: 0, saved: '' };
+function persistFlow() {
+  try {
+    localStorage.setItem(
+      'wheelchair-flow',
+      JSON.stringify({
+        visitId: flowVisitId,
+        stepIndex,
+        laps: Object.fromEntries(
+          Object.entries(laps).map(([k, v]) => [
+            k,
+            { done: v.done, breaks: v.breaks, breakSeconds: v.breakSeconds, saved: v.saved },
+          ]),
+        ),
+      }),
+    );
+  } catch {}
+}
+function restoreFlow() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('wheelchair-flow') || 'null');
+    if (!saved) return;
+    flowVisitId = saved.visitId || '';
+    if (Number.isInteger(saved.stepIndex))
+      stepIndex = Math.min(Math.max(saved.stepIndex, 0), STEPS.length - 1);
+    for (const [k, v] of Object.entries(saved.laps || {}))
+      if (laps[k]) Object.assign(laps[k], v, { breakSince: 0 });
+  } catch {}
+}
+function resetFlow(visitId) {
+  flowVisitId = visitId;
+  stepIndex = 0;
+  manualOverride = false;
+  for (const v of Object.values(laps))
+    Object.assign(v, { done: 0, breaks: 0, breakSeconds: 0, breakSince: 0, saved: '' });
+  persistFlow();
+}
+const stepEls = [];
+function buildFlow() {
+  const flow = $('flow');
+  STEPS.forEach((step, i) => {
+    const li = document.createElement('li');
+    li.className = 'step';
+    li.dataset.stepKey = step.key;
+    const head = document.createElement('button');
+    head.className = 'step-head';
+    head.type = 'button';
+    const num = document.createElement('span');
+    num.className = 'step-num';
+    num.textContent = String(i + 1);
+    const title = document.createElement('span');
+    title.className = 'step-title';
+    title.textContent = step.title;
+    const mark = document.createElement('span');
+    mark.className = 'step-mark';
+    head.append(num, title, mark);
+    head.onclick = () => goToStep(i);
+    const body = document.createElement('div');
+    body.className = 'step-body';
+    if (step.note) {
+      const note = document.createElement('p');
+      note.className = 'hint';
+      note.textContent = step.note;
+      body.append(note);
+    }
+    if (step.key === 'training-fe-1') {
+      const intro = document.createElement('p');
+      intro.className = 'read-aloud';
+      intro.textContent = PRACTICE_INTRO;
+      body.append(intro);
+    }
+    if (step.say) {
+      const say = document.createElement('p');
+      say.className = 'read-aloud';
+      say.textContent = '読み上げ：' + step.say;
+      body.append(say);
+    }
+    if (step.kind === 'practice') body.append(buildLapCounter(step));
+    const slot = document.createElement('div');
+    slot.className = 'step-slot';
+    body.append(slot);
+    const nav = document.createElement('div');
+    nav.className = 'step-nav';
+    const back = document.createElement('button');
+    back.textContent = '← 戻る';
+    back.className = 'step-back';
+    back.onclick = () => goToStep(stepIndex - 1);
+    const why = document.createElement('span');
+    why.className = 'hint step-why';
+    const next = document.createElement('button');
+    next.textContent = i === STEPS.length - 1 ? '最後の手順です' : '次へ →';
+    next.className = 'primary step-next';
+    next.onclick = () => safe(advanceStep)();
+    nav.append(back, why, next);
+    body.append(nav);
+    li.append(head, body);
+    flow.append(li);
+    stepEls.push({ li, head, mark, body, slot, back, next, why });
+  });
+}
+function buildLapCounter(step) {
+  const wrap = document.createElement('div');
+  wrap.className = 'lap-counter';
+  const remaining = document.createElement('output');
+  remaining.className = 'lap-remaining';
+  const detail = document.createElement('p');
+  detail.className = 'hint lap-detail';
+  const row = document.createElement('div');
+  row.className = 'row';
+  const plus = document.createElement('button');
+  plus.className = 'primary lap-plus';
+  plus.textContent =
+    step.task === 'FigureEight' ? '1回終わった（2周）＋1' : '1周終わった ＋1';
+  plus.onclick = () => {
+    const v = laps[step.key];
+    if (v.done < step.target) v.done += 1;
+    persistFlow();
+    renderFlow();
+  };
+  const minus = document.createElement('button');
+  minus.textContent = '−1（数え間違い）';
+  minus.onclick = () => {
+    const v = laps[step.key];
+    if (v.done > 0) v.done -= 1;
+    persistFlow();
+    renderFlow();
+  };
+  const rest = document.createElement('button');
+  rest.className = 'lap-break';
+  rest.textContent = '一休み開始';
+  rest.onclick = () => {
+    const v = laps[step.key];
+    if (v.breakSince) {
+      v.breakSeconds += Math.round((performance.now() - v.breakSince) / 1000);
+      v.breakSince = 0;
+    } else {
+      v.breaks += 1;
+      v.breakSince = performance.now();
+    }
+    persistFlow();
+    renderFlow();
+  };
+  const reset = document.createElement('button');
+  reset.className = 'text-button';
+  reset.textContent = '数え直す（0に戻す）';
+  reset.onclick = () => {
+    Object.assign(laps[step.key], {
+      done: 0,
+      breaks: 0,
+      breakSeconds: 0,
+      breakSince: 0,
+      saved: '',
+    });
+    persistFlow();
+    renderFlow();
+  };
+  row.append(plus, minus, rest, reset);
+  const phrases = document.createElement('p');
+  phrases.className = 'read-aloud lap-phrases';
+  wrap.append(remaining, detail, row, phrases);
+  step.lapEls = { remaining, detail, rest, phrases };
+  return wrap;
+}
+function lapSnapshot(step) {
+  const v = laps[step.key];
+  const breakSeconds =
+    v.breakSeconds + (v.breakSince ? Math.round((performance.now() - v.breakSince) / 1000) : 0);
+  return { done: v.done, breaks: v.breaks, breakSeconds };
+}
+async function saveLaps(step) {
+  if (step.kind !== 'practice' || !state?.visitId) return;
+  const snap = lapSnapshot(step);
+  const signature = JSON.stringify(snap);
+  if (laps[step.key].saved === signature) return;
+  await saveEntry('practice_laps', {
+    phase: 'Training',
+    task: step.task,
+    block: step.repetition,
+    target: step.target,
+    unit: step.unit,
+    completed: snap.done,
+    breaks: snap.breaks,
+    breakSeconds: snap.breakSeconds,
+  });
+  laps[step.key].saved = signature;
+  persistFlow();
+}
+async function advanceStep() {
+  await saveLaps(STEPS[stepIndex]);
+  goToStep(stepIndex + 1);
+}
+function goToStep(index) {
+  if (index < 0 || index >= STEPS.length || index === stepIndex) return;
+  stepIndex = index;
+  manualOverride = false;
+  autoKey = '';
+  message('');
+  persistFlow();
+  renderFlow();
+  stepEls[stepIndex].li.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function currentStep() {
+  return STEPS[stepIndex];
+}
+// 手順に合わせて課題を自動登録する。手動変更中・記録中・反映待ちは触らない。
+function autoRegister() {
+  const step = currentStep();
+  if (!step.phase || manualOverride || !state?.visitId || state.running) return;
+  if (pendingId || view?.pending || state.transferring || state.preparation?.active) return;
+  if (state.phase === step.phase && state.task === step.task && state.repetition === step.repetition) {
+    // 既に登録済みでも、選択欄が古いまま残らないように手順へ揃える。
+    $('phase').value = step.phase;
+    $('task').value = step.task;
+    $('repetition').value = step.repetition;
+    return;
+  }
+  const key = [state.visitId, step.key, state.phase, state.task, state.repetition].join('|');
+  if (key === autoKey && performance.now() - autoAt < 3000) return;
+  autoKey = key;
+  autoAt = performance.now();
+  $('phase').value = step.phase;
+  $('task').value = step.task;
+  $('repetition').value = step.repetition;
+  const phase = phases.indexOf(step.phase);
+  const task = tasks.indexOf(step.task);
+  safe(() =>
+    command('setSelection', JSON.stringify({ phase, task, repetition: step.repetition })),
+  )();
+}
+function renderFlow() {
+  const step = currentStep();
+  $('flow-progress').textContent = `手順 ${stepIndex + 1} / ${STEPS.length}：${step.title}`;
+  STEPS.forEach((s, i) => {
+    const el = stepEls[i];
+    el.li.classList.toggle('current', i === stepIndex);
+    el.li.classList.toggle('done', i < stepIndex);
+    el.body.hidden = i !== stepIndex;
+    el.mark.textContent = i < stepIndex ? '済' : i === stepIndex ? '今ここ' : '';
+  });
+  // 操作パネルは現在の手順の中へ移す。
+  const panelId =
+    step.kind === 'trial' || step.kind === 'practice' ? 'panel-trial' : step.panel;
+  if (panelId && $(panelId).parentElement !== stepEls[stepIndex].slot)
+    stepEls[stepIndex].slot.append($(panelId));
+  const el = stepEls[stepIndex];
+  el.back.disabled = stepIndex === 0;
+  // 順序は強制しない。飛ばす・戻る・やり直す操作をいつでもできるようにし、
+  // 注意が必要な場合だけ理由を表示する。
+  const groupUnregistered =
+    step.kind === 'group' &&
+    (!state?.visitId ||
+      state.group === 'unallocated' ||
+      ($('group').value || 'unallocated') !== state.group);
+  el.next.disabled = stepIndex === STEPS.length - 1;
+  el.why.textContent = state?.running
+    ? '記録中です。移っても記録は続きます。'
+    : groupUnregistered
+      ? '群が未登録です（進むことはできます）。'
+      : '';
+  if (step.kind === 'group')
+    $('group-state').textContent = state?.visitId
+      ? `現在の群：${groupNames[state.group] || state.group}`
+      : '先に準備・チェックで来訪を作成してください。';
+  for (const s of STEPS) {
+    if (s.kind !== 'practice' || !s.lapEls) continue;
+    const v = laps[s.key];
+    const left = Math.max(0, s.target - v.done);
+    s.lapEls.remaining.textContent =
+      left > 0 ? `あと ${left} ${s.unit}` : `完了（${s.target} ${s.unit}）`;
+    const snap = lapSnapshot(s);
+    s.lapEls.detail.textContent =
+      `${v.done} / ${s.target} ${s.unit} 終わり` +
+      (snap.breaks ? ` ／ 一休み ${snap.breaks} 回・約 ${snap.breakSeconds} 秒` : '') +
+      (v.saved === JSON.stringify(snap) && state?.visitId ? ' ／ 周回数を保存済み' : '');
+    s.lapEls.rest.textContent = v.breakSince ? '一休み終了・再開' : '一休み開始';
+    s.lapEls.phrases.textContent =
+      left > 0
+        ? `止まっているときだけ伝えます：「あと${left}${s.unit}です。」一休み：「一休みして大丈夫です。再開するときは声をかけてください。」再開：「残りはあと${left}${s.unit}です。準備ができたら始めてください。」`
+        : '決めた回数を終えました。安全に止まったら「練習終了・FB停止」を押し、記録を終了して「次へ」。';
+  }
+  autoRegister();
+}
+
 function renderPreparation(usable, active, busy) {
   const p = state?.preparation;
   const entries = p?.entries || [];
@@ -1043,7 +1419,9 @@ setInterval(() => {
       : `${reminderName} ${Math.ceil((reminderEnd - performance.now()) / 1000)} s`
     : '未開始';
 }, 50);
-document.querySelector('[data-page=setup]').click();
+restoreFlow();
+buildFlow();
+renderFlow();
 await retryUnsaved();
 await poll();
 setInterval(poll, 500);
