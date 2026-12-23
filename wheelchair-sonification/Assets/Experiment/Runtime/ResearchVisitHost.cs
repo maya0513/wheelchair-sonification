@@ -76,7 +76,11 @@ namespace WheelchairSonification.Runtime
         public string displayAlignmentReason;
         public double feedbackRangeRps;
         public string eyeStatus,
-            eyeReason;
+            eyeReason,
+            timingState;
+        public double timingSeconds,
+            timingStartDistanceM;
+        public int timingLaps;
         public EyeTrackingQuality eyeQuality;
     }
 
@@ -156,6 +160,11 @@ namespace WheelchairSonification.Runtime
                 () => Research.Output?.Stop()
             );
             Preparation.Changed += () =>
+            {
+                Revision++;
+            };
+            Research.CourseRecordProvider = () => Preparation.CourseRecord;
+            Research.TimingEvent += _ =>
             {
                 Revision++;
             };
@@ -242,6 +251,7 @@ namespace WheelchairSonification.Runtime
                     && c.action != "finishTrial"
                     && c.action != "trainingEnd"
                     && c.action != "trainingResume"
+                    && c.action != "startCue"
                     && c.action != "abort"
                 )
                     throw new InvalidOperationException("記録中に設定は変更できません。");
@@ -372,6 +382,9 @@ namespace WheelchairSonification.Runtime
                         break;
                     case "trainingResume":
                         Research.ResumeTraining();
+                        break;
+                    case "startCue":
+                        Research.StartCue();
                         break;
                     case "abort":
                         Suspend(string.IsNullOrEmpty(c.value) ? "operator_abort" : c.value);
@@ -617,6 +630,10 @@ namespace WheelchairSonification.Runtime
                 status = Research.Status,
                 error = Error ?? "",
                 trainingEnded = Research.TrainingEnded,
+                timingState = Research.Timing.Current.ToString(),
+                timingSeconds = Research.Timing.Seconds,
+                timingLaps = Research.Timing.LapsCompleted,
+                timingStartDistanceM = Research.Timing.StartDistanceM,
                 calibrationReady =
                     Research.Wizard.Calibration.Complete
                     && Research.Wizard.Calibration.BindingError(Research.Frame) == null,

@@ -43,6 +43,11 @@ namespace WheelchairSonification.XR
         string runtimeStatus = "OpenXR準備中";
         SpeedFeedbackEngine exampleEngine;
         StudyGroup exampleGroup;
+        RectTransform cueCanvas;
+        TMP_Text cueLabel;
+        AudioSource cueAudio;
+        int cueBeepedFor = -1;
+        double cueShownUntil;
         double exampleLeft,
             exampleRight;
 
@@ -72,6 +77,33 @@ namespace WheelchairSonification.XR
             Link = gameObject.AddComponent<OperatorLink>();
             Link.Host = VisitHost;
             PreparationUi = new PreparationView(Rig, VisitHost, transform);
+            cueCanvas = XrUi.Canvas(
+                "Timing cue",
+                Rig.Camera.transform,
+                new Vector2(600, 300)
+            );
+            cueCanvas.localPosition = new Vector3(0, 0, 1.4f);
+            cueCanvas.localScale = Vector3.one * .00065f;
+            XrUi.Fill(cueCanvas, XrUi.Paper);
+            cueLabel = XrUi.Text(cueCanvas, "Cue", "", 24, 60, 552, 180, 96);
+            cueLabel.alignment = TMPro.TextAlignmentOptions.Center;
+            cueCanvas.gameObject.SetActive(false);
+            cueAudio = gameObject.AddComponent<AudioSource>();
+            cueAudio.playOnAwake = false;
+            cueAudio.spatialBlend = 0;
+            Research.TimingEvent += happened =>
+            {
+                if (happened == "cue")
+                {
+                    Beep(880, .22f);
+                    cueShownUntil = Time.realtimeSinceStartupAsDouble + 1;
+                }
+                else if (happened == "goal")
+                {
+                    Beep(1320, .3f);
+                    cueShownUntil = Time.realtimeSinceStartupAsDouble + 3;
+                }
+            };
             WaitingLabel = PreparationUi.Title;
         }
 
@@ -127,6 +159,7 @@ namespace WheelchairSonification.XR
                 );
             else if (exampleEngine != null)
                 StopExample();
+            UpdateCue();
             PreparationUi.Render(
                 Link.Paired,
                 Link.PairingCode ?? "------",
@@ -162,6 +195,46 @@ namespace WheelchairSonification.XR
                     && preparation.CoursePreviewTask == StudyTask.None
             );
             CourseLine.Show(preparation.CourseRecord, task);
+        }
+
+        void Beep(float frequency, float seconds)
+        {
+            int rate = AudioSettings.outputSampleRate;
+            var clip = AudioClip.Create("cue", (int)(rate * seconds), 1, rate, false);
+            var samples = new float[clip.samples];
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t = (float)i / rate;
+                float envelope = Math.Min(1, Math.Min(i, samples.Length - i) / (rate * .01f));
+                samples[i] = .2f * envelope * Mathf.Sin(2 * Mathf.PI * frequency * t);
+            }
+            clip.SetData(samples, 0);
+            cueAudio.PlayOneShot(clip);
+        }
+
+        // Start cue and goal are shown at the centre of the view.
+        void UpdateCue()
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            var timing = Research.Timing;
+            string text = null;
+            if (timing.Current == TrialTiming.State.Countdown)
+            {
+                int remaining = (int)Math.Ceiling(timing.CountdownRemaining(now));
+                text = remaining.ToString();
+                if (remaining != cueBeepedFor && remaining >= 1 && remaining <= 3)
+                {
+                    cueBeepedFor = remaining;
+                    Beep(440, .09f);
+                }
+            }
+            else if (timing.Current == TrialTiming.State.Finished && now < cueShownUntil)
+                text = "ゴール";
+            else if (timing.Current == TrialTiming.State.Running && now < cueShownUntil)
+                text = "スタート";
+            cueCanvas.gameObject.SetActive(text != null);
+            if (text != null)
+                cueLabel.text = text;
         }
 
         public void PresentExample(StudyGroup group, double left, double right)

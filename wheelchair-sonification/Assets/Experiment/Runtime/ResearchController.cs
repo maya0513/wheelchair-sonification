@@ -16,6 +16,9 @@ namespace WheelchairSonification.Runtime
         public IPoseSource Source { get; private set; }
         public IEyeTrackingSource EyeSource = new UnavailableEyeTrackingSource();
         public Func<DisplayObservation> ObserveDisplay;
+        public Func<CourseSetupRecord> CourseRecordProvider;
+        public TrialTiming Timing { get; } = new TrialTiming();
+        public event Action<string> TimingEvent;
         public Func<bool> DisplayReady;
         public bool EyeCalibrationConfirmed;
         public string EyeStatus { get; private set; } = "取得確認前";
@@ -113,6 +116,7 @@ namespace WheelchairSonification.Runtime
                 Output.FadeSeconds = Settings.fadeSeconds;
                 Active = true;
                 TrainingEnded = false;
+                Timing.Reset();
                 wasValid = true;
                 previousTime = Time.realtimeSinceStartupAsDouble;
                 flushAt = previousTime + .5;
@@ -204,6 +208,7 @@ namespace WheelchairSonification.Runtime
                 if (!Active)
                     return;
                 log.Poses(Frame, Wizard.Calibration);
+                UpdateTiming(time);
                 var sample = estimator.Update(Frame);
                 var value = feedback.Update(
                     Frame.time,
@@ -236,6 +241,80 @@ namespace WheelchairSonification.Runtime
                 Frame = null;
                 Interrupt("storage_or_input_failure:" + e.Message);
             }
+        }
+
+        // Headset-side start cue and goal detection. The operator
+        // starts the recording and asks for the cue; the countdown is
+        // shown and sounded in the headset, and the goal is the
+        // chassis crossing the start line after two laps. Manual
+        // console timing remains available as a fallback.
+        public void StartCue()
+        {
+            if (!Active || Selection.phase == StudyPhase.Training)
+                throw new InvalidOperationException(
+                    "評価の記録開始後に合図を出してください。"
+                );
+            var record = CourseRecordProvider?.Invoke();
+            if (record == null)
+                throw new InvalidOperationException(
+                    "コース設定がこの起動で完了していません。"
+                );
+            var field = ChassisFieldPosition(record);
+            if (field == null)
+                throw new InvalidOperationException(
+                    "車体トラッカーが見えていません。"
+                );
+            Timing.StartCountdown(
+                Time.realtimeSinceStartupAsDouble,
+                Selection.task,
+                field.Value
+            );
+            log.Event(
+                Time.realtimeSinceStartupAsDouble,
+                "cue_scheduled_headset",
+                "start_distance_m="
+                    + Timing.StartDistanceM.ToString(
+                        "0.00",
+                        System.Globalization.CultureInfo.InvariantCulture
+                    )
+            );
+        }
+
+        Vector2? ChassisFieldPosition(CourseSetupRecord record)
+        {
+            var binding = Wizard.Calibration.roles[(int)TrackerRole.Chassis];
+            var pose = Frame?.Find(binding.key);
+            if (pose == null || !pose.valid)
+                return null;
+            return record.Apply(new Vector2(pose.position.x, pose.position.z));
+        }
+
+        void UpdateTiming(double time)
+        {
+            if (
+                Timing.Current != TrialTiming.State.Countdown
+                && Timing.Current != TrialTiming.State.Running
+            )
+                return;
+            var record = CourseRecordProvider?.Invoke();
+            var field = record == null ? null : ChassisFieldPosition(record);
+            string happened = Timing.Update(
+                time,
+                field ?? Vector2.zero,
+                field != null
+            );
+            if (happened == null)
+                return;
+            string reason =
+                happened == "goal"
+                    ? "seconds="
+                        + Timing.Seconds.ToString(
+                            "0.000",
+                            System.Globalization.CultureInfo.InvariantCulture
+                        )
+                    : "laps=" + Timing.LapsCompleted;
+            log.Event(time, "headset_" + happened, reason);
+            TimingEvent?.Invoke(happened);
         }
 
         public void StopTraining()

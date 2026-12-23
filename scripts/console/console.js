@@ -18,7 +18,8 @@ let view,
   reminderName = '',
   lastClockState = 'idle',
   guardTrialId = '',
-  guardSince = 0;
+  guardSince = 0,
+  headsetTimingSavedTrial = '';
 const message = (text, error = false) => {
   $('message').textContent = text;
   $('message').hidden = !text;
@@ -180,12 +181,13 @@ async function startCue() {
     oscillator.stop(at + duration);
     nodes.push(oscillator);
   }
+  await command('startCue');
   await saveEntry('cue_scheduled', {
     ...clock.result(),
     ...cueInfo,
     physicalAudioOnsetMeasured: false,
   });
-  message('開始合図を予約しました。ゴールで計時終了を押してください。');
+  message('ゴーグルで開始合図を出します。ゴールは自動で判定します。');
 }
 click('pair', async () => {
   const candidate = view?.candidates?.[0];
@@ -719,6 +721,27 @@ function render() {
     $('next-action').textContent =
       'このブラウザーでは時計を引き継げません。中止して新しい記録でやり直してください。';
     $('cue').hidden = true;
+  }
+  if (
+    state?.timingState === 'Finished' &&
+    state.trialId &&
+    headsetTimingSavedTrial !== state.trialId
+  ) {
+    headsetTimingSavedTrial = state.trialId;
+    clock.completedTrials.add(state.trialId);
+    clock.reset();
+    cancelAudio();
+    saveEntry('timing', {
+      trialId: state.trialId,
+      state: 'stopped',
+      seconds: state.timingSeconds,
+      laps: state.timingLaps,
+      startDistanceM: state.timingStartDistanceM,
+      clock: 'headset chassis crossing of the start line after two laps',
+      physicalAudioOnsetMeasured: false,
+    })
+      .then(() => message('ゴーグルでゴールを判定し、計時を保存しました。'))
+      .catch((e) => message(e.message, true));
   }
   renderPreparation(usable, active, busy);
   renderFlow();
