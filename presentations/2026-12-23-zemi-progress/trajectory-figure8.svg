@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" font-family="sans-serif" font-size="15">
 <rect width="900" height="420" fill="white"/>
-<text x="450.0" y="28" text-anchor="middle" font-weight="bold">8の字課題の走行軌跡（車体位置）</text>
+
 <line x1="133.3" y1="360.0" x2="133.3" y2="60.0" stroke="#ddd" stroke-dasharray="4 4"/>
 <text x="133.3" y="382.0" text-anchor="middle">-3</text>
 <line x1="238.9" y1="360.0" x2="238.9" y2="60.0" stroke="#ddd" stroke-dasharray="4 4"/>
