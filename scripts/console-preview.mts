@@ -341,16 +341,15 @@ export async function captureConsole(output = join(root, '.local/console-preview
       !(await evaluate(`
         !document.querySelector('#phase option[value="RetentionAssessment"]') &&
         document.getElementById('rest1-timer').textContent === '休憩1分' &&
-        document.getElementById('rest-timer').textContent === '休憩2分' &&
-        document.getElementById('next-action').textContent.includes('周回を数え') &&
+        document.getElementById('next-action').textContent.includes('セットを数え') &&
         document.getElementById('phase').value === 'Training' &&
         document.getElementById('stopwatch').textContent === '0.0 s' &&
-        document.querySelector('.step.current .lap-remaining').textContent === 'あと 9 回' &&
-        document.querySelector('.step.current .lap-detail').textContent.includes('0 / 9 回')
+        document.querySelector('.step.current .lap-remaining').textContent === 'あと 5 セット' &&
+        document.querySelector('.step.current .lap-detail').textContent.includes('0 / 5 セット')
       `))
     )
       throw new Error('実験手順と時点・目安タイマーが一致しません。');
-    for (const [id, seconds] of [['rest1-timer', 60], ['rest-timer', 120]]) {
+    for (const [id, seconds] of [['rest1-timer', 60]]) {
       const beforeReminder = JSON.stringify(device.getSnapshot());
       await evaluate(`
         window.previewNow = performance.now.bind(performance);
@@ -382,10 +381,10 @@ export async function captureConsole(output = join(root, '.local/console-preview
     `);
     if (
       !(await evaluate(
-        `document.querySelector('.step.current .lap-remaining').textContent==='あと 7 回'`,
+        `document.querySelector('.step.current .lap-remaining').textContent==='あと 3 セット'`,
       ))
     )
-      throw new Error('周回数を数えて残りを表示できません。');
+      throw new Error('セット数を数えて残りを表示できません。');
     await sleep(900); // 目安タイマーの固定時計を戻した後の再描画を待つ
     if (
       !(await evaluate(
@@ -410,14 +409,14 @@ export async function captureConsole(output = join(root, '.local/console-preview
     const lapRecord = JSON.parse(readFileSync(operatorFile, 'utf8')).entries.findLast(
       (e: any) => e.type === 'practice_laps',
     );
-    if (lapRecord?.completed !== 2 || lapRecord?.target !== 9 || lapRecord?.task !== 'FigureEight')
-      throw new Error('数えた周回数が保存されていません。');
+    if (lapRecord?.completed !== 2 || lapRecord?.target !== 5 || lapRecord?.task !== 'FigureEight')
+      throw new Error('数えたセット数が保存されていません。');
     if (
       !(await evaluate(
         `document.querySelector('.step.current').dataset.stepKey==='rest-1'`,
       ))
     )
-      throw new Error('練習ブロックの次が1分休憩になっていません。');
+      throw new Error('練習の次が1分休憩になっていません。');
     await capture('06-small-pc', '小さいPC画面', 'baseline-fe-1', ready, 1000, 900);
     await capture('07-settings', '入力・5台・左右軸校正', 'setup', ready);
     await capture('08-understanding', '左右の見本と口頭回答', 'understanding', ready);

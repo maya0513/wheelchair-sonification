@@ -281,7 +281,6 @@ const startReminder = (name, minutes) => {
   reminderName = name;
 };
 click('rest1-timer', () => startReminder('休憩', 1));
-click('rest-timer', () => startReminder('休憩', 2));
 click('timer-cancel', () => {
   reminderEnd = 0;
 });
@@ -707,7 +706,7 @@ function render() {
     : training
       ? state.trainingEnded
         ? 'FB停止済み。再開するか、安全停止後に記録を終了します。'
-        : '周回を数え、残りを伝えます。決めた回数を終えたら練習終了でFBを止め、安全停止まで記録します。'
+        : 'セットを数え、残りを伝えます。決めたセット数を終えたら練習終了でFBを止め、安全停止まで記録します。'
       : cs === 'preparing'
         ? '開始音を準備中です。'
         : cs === 'running'
@@ -795,10 +794,10 @@ const ST_SAY =
   PACE +
   '1周目にスタートの印の位置に戻ってきてもゴールではありません。2周目を終えて印を通過してから、その先でゆっくり止まってください。」';
 const PRACTICE_INTRO =
-  '「これから練習をします。8の字を10回、線課題を5回、8の字を10回、線課題を5回の順に行います。どちらも1回で2周です。間には1分の休憩を入れます。' +
+  '「これから練習をします。8の字を5セット、線課題を5セット、8の字を5セット、線課題を5セットの順に行います。どちらも2周で1セットです。間には1分の休憩を入れます。' +
   PACE +
   '途中で一休みしたくなったら、止まって休んでください。再開するときは声をかけてください。」\n' +
-  '「練習中、私は走っている間は声をかけません。声をかけないのは条件をそろえるためです。止まっているときに、残りの回数だけをお伝えします。痛みや気分の悪さがあれば、いつでも止まって伝えてください。」\n' +
+  '「練習中、私は走っている間は声をかけません。声をかけないのは条件をそろえるためです。止まっているときに、残りのセット数だけをお伝えします。痛みや気分の悪さがあれば、いつでも止まって伝えてください。」\n' +
   '「練習中、音または棒が車輪の回る速さを表すことがあります。左は左車輪、右は右車輪です。前後どちらへ回しても、速いほど音が高く／縦の棒が上へ伸びます。目標値や正誤の指示ではありません。周囲の確認を優先してください。」';
 const trial = (key, title, phase, task, repetition, say, note = '') => ({
   key,
@@ -823,36 +822,36 @@ const practice = (key, title, task, block, target, unit) => ({
 const STEPS = [
   { key: 'setup', title: '準備・チェック', kind: 'setup', panel: 'panel-setup',
     note: '接続・登録・校正・表示位置・眼球校正を確認し、研究IDで来訪を作ります。' },
-  trial('prep-fe', '共通習熟：8の字 1回', 'Preparation', 'FigureEight', 1, FE_SAY,
+  trial('prep-fe', '共通習熟：8の字 1セット', 'Preparation', 'FigureEight', 1, FE_SAY,
     '追加FBなし。停止と方向転換もここで練習します。'),
-  trial('prep-straight', '共通習熟：線課題 1回', 'Preparation', 'Straight', 1, ST_SAY, '追加FBなし。'),
-  trial('baseline-fe-1', '事前評価：8の字 1回目', 'Baseline', 'FigureEight', 1, FE_SAY, '追加FBなし。'),
-  trial('baseline-fe-2', '事前評価：8の字 2回目', 'Baseline', 'FigureEight', 2, FE_SAY,
+  trial('prep-straight', '共通習熟：線課題 1セット', 'Preparation', 'Straight', 1, ST_SAY, '追加FBなし。'),
+  trial('baseline-fe-1', '事前評価：8の字 1セット目', 'Baseline', 'FigureEight', 1, FE_SAY, '追加FBなし。'),
+  trial('baseline-fe-2', '事前評価：8の字 2セット目', 'Baseline', 'FigureEight', 2, FE_SAY,
     '位置を戻し、原則30秒休んでから始めます。'),
-  trial('baseline-straight-1', '事前評価：線課題 1回目', 'Baseline', 'Straight', 1, ST_SAY, '追加FBなし。'),
-  trial('baseline-straight-2', '事前評価：線課題 2回目', 'Baseline', 'Straight', 2, ST_SAY,
+  trial('baseline-straight-1', '事前評価：線課題 1セット目', 'Baseline', 'Straight', 1, ST_SAY, '追加FBなし。'),
+  trial('baseline-straight-2', '事前評価：線課題 2セット目', 'Baseline', 'Straight', 2, ST_SAY,
     '位置を戻し、原則30秒休んでから始めます。'),
   { key: 'understanding', title: '音と表示の理解確認', kind: 'panel', panel: 'panel-understanding',
     note: '群を伝える前に行います。' },
   { key: 'group', title: '群の登録', kind: 'group', panel: 'panel-group',
     note: '割付表の群を登録します。練習の前に登録してください。' },
-  practice('training-fe-1', '練習：8の字 ブロック1（10回）', 'FigureEight', 1, 10, '回'),
+  practice('training-fe-1', '練習：8の字 前半（5セット）', 'FigureEight', 1, 5, 'セット'),
   { key: 'rest-1', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
     say: '「ここまでです。1分休憩します。」' },
-  practice('training-straight-1', '練習：線課題 ブロック1（5回）', 'Straight', 1, 5, '回'),
+  practice('training-straight-1', '練習：線課題 前半（5セット）', 'Straight', 1, 5, 'セット'),
   { key: 'rest-2', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
     say: '「ここまでです。1分休憩します。」' },
-  practice('training-fe-2', '練習：8の字 ブロック2（10回）', 'FigureEight', 2, 10, '回'),
+  practice('training-fe-2', '練習：8の字 後半（5セット）', 'FigureEight', 2, 5, 'セット'),
   { key: 'rest-3', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
     say: '「ここまでです。1分休憩します。」' },
-  practice('training-straight-2', '練習：線課題 ブロック2（5回）', 'Straight', 2, 5, '回'),
-  { key: 'rest-4', title: '休憩 2分（直後評価の前）', kind: 'rest', panel: 'panel-timer', minutes: 2,
-    say: '「ここまでです。2分休憩します。」' },
-  trial('immediate-fe-1', '直後評価：8の字 1回目', 'ImmediateAssessment', 'FigureEight', 1, FE_SAY, '追加FBなし。'),
-  trial('immediate-fe-2', '直後評価：8の字 2回目', 'ImmediateAssessment', 'FigureEight', 2, FE_SAY,
+  practice('training-straight-2', '練習：線課題 後半（5セット）', 'Straight', 2, 5, 'セット'),
+  { key: 'rest-4', title: '休憩 1分（直後評価の前）', kind: 'rest', panel: 'panel-timer', minutes: 1,
+    say: '「ここまでです。1分休憩します。」' },
+  trial('immediate-fe-1', '直後評価：8の字 1セット目', 'ImmediateAssessment', 'FigureEight', 1, FE_SAY, '追加FBなし。'),
+  trial('immediate-fe-2', '直後評価：8の字 2セット目', 'ImmediateAssessment', 'FigureEight', 2, FE_SAY,
     '位置を戻し、原則30秒休んでから始めます。'),
-  trial('immediate-straight-1', '直後評価：線課題 1回目', 'ImmediateAssessment', 'Straight', 1, ST_SAY, '追加FBなし。'),
-  trial('immediate-straight-2', '直後評価：線課題 2回目', 'ImmediateAssessment', 'Straight', 2, ST_SAY,
+  trial('immediate-straight-1', '直後評価：線課題 1セット目', 'ImmediateAssessment', 'Straight', 1, ST_SAY, '追加FBなし。'),
+  trial('immediate-straight-2', '直後評価：線課題 2セット目', 'ImmediateAssessment', 'Straight', 2, ST_SAY,
     '位置を戻し、原則30秒休んでから始めます。'),
   { key: 'questionnaire', title: '質問紙', kind: 'panel', panel: 'panel-questionnaire',
     note: '練習中の負担とVR酔いを聞きます。' },
@@ -980,7 +979,7 @@ function buildLapCounter(step) {
   const plus = document.createElement('button');
   plus.className = 'primary lap-plus';
   plus.textContent =
-    '1回終わった（2周）＋1';
+    '1セット終わった＋1';
   plus.onclick = () => {
     const v = laps[step.key];
     if (v.done < step.target) v.done += 1;
