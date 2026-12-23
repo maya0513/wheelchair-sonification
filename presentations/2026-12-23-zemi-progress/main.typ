@@ -43,14 +43,21 @@
 #align(center)[#image("trajectory.svg", width: 70%)]
 #pagebreak()
 
-// ---------- 4. 本筋：基準線からのずれ ----------
+// ---------- 4. 本筋：8の字の走行軌跡 ----------
+#slide-title[8の字課題の走行軌跡]
+
+#caption[8の字課題を上から見た車体の軌跡。青は事前評価、朱色は直後評価、黒の破線は基準線（n=1）。評価は1周で実施した。]
+#align(center)[#image("trajectory-figure8.svg", width: 70%)]
+#pagebreak()
+
+// ---------- 5. 本筋：基準線からのずれ ----------
 #slide-title[基準線からのずれ]
 
 #caption[線課題で、基準線から左右にどれだけずれたか。0 cmが基準線。青は事前評価、朱色は直後評価（n=1）。]
 #align(center)[#image("deviation-course.svg", width: 74%)]
 #pagebreak()
 
-// ---------- 5. 質問紙 ----------
+// ---------- 6. 質問紙 ----------
 #slide-title[NASA-TLXの結果]
 
 #caption[NASA-TLXは、NASAが開発した作業負荷の質問紙である。精神的要求、身体的要求、時間的圧迫感、作業達成度、努力、不満の6項目を0〜100で答える。参加者1名の回答。]
