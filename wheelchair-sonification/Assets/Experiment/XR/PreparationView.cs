@@ -96,7 +96,7 @@ namespace WheelchairSonification.XR
                 rig.Camera.transform,
                 new Vector2(1100, 175)
             );
-            footer.localPosition = new Vector3(0, -Mathf.Tan(16 * Mathf.Deg2Rad) * 1.4f, 1.4f);
+            footer.localPosition = new Vector3(0, 0, 1.4f);
             footer.localScale = Vector3.one * .00065f;
             XrUi.Fill(footer, XrUi.Paper);
             footerText = XrUi.Text(footer, "Short instruction", "", 24, 10, 1052, 155, 48);
@@ -165,7 +165,7 @@ namespace WheelchairSonification.XR
         public void Recenter()
         {
             var forward = rig.Camera.transform.forward.normalized;
-            panel.position = rig.Camera.transform.position + forward * 1.4f + Vector3.down * .08f;
+            panel.position = rig.Camera.transform.position + forward * 1.4f;
             panel.rotation = Quaternion.LookRotation(forward, Vector3.up);
         }
 
