@@ -32,7 +32,9 @@
         ><span id="connection" class="badge">接続待ち</span>
       </div>
     </header>
-    <main>
+    <div class="app-shell">
+      <nav id="section-nav" aria-label="実験の区分"></nav>
+      <main>
       <div class="page-heading">
         <div>
           <p class="eyebrow">EXPERIMENT FLOW</p>
@@ -44,7 +46,7 @@
         </div>
       </div>
       <p class="hint flow-intro">
-        上から順に進めます。各手順の操作はその手順の中にあります。終わったら「次へ」。手順名を押せば、飛ばす・戻る・やり直すこともいつでもできます。課題は手順に合わせて自動で登録されます。
+        左の区分の中で、上から順に進めます。各手順の操作はその手順の中にあります。終わったら「次へ」。左の区分や手順名を押せば、飛ばす・戻る・やり直すこともいつでもできます。課題は手順に合わせて自動で登録されます。
       </p>
       <div id="message" role="status" hidden></div>
       <div id="system-problem" class="issue" role="status" hidden></div>
@@ -337,6 +339,7 @@
           <div id="archives"></div>
         </div>
       </div>
-    </main>
+      </main>
+    </div>
   </body>
 </html>

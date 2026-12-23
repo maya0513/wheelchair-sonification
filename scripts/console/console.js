@@ -863,6 +863,19 @@ const STEPS = [
   { key: 'records', title: '保存・回収確認', kind: 'panel', panel: 'panel-records',
     note: '回収結果を確認して終わります。' },
 ];
+// 左メニューの大きな区分。右側には現在の区分の手順だけを並べる。
+const SECTIONS = [
+  { key: 'setup', title: '準備・チェック' },
+  { key: 'experiment', title: '実験' },
+  { key: 'answer', title: '回答' },
+  { key: 'records', title: '記録' },
+];
+function sectionOf(step) {
+  if (step.key === 'setup') return 'setup';
+  if (step.key === 'questionnaire') return 'answer';
+  if (step.key === 'records') return 'records';
+  return 'experiment';
+}
 let stepIndex = 0;
 let manualOverride = false;
 let autoKey = '';
@@ -910,7 +923,32 @@ function resetFlow(visitId) {
   persistFlow();
 }
 const stepEls = [];
+const sectionEls = [];
 function buildFlow() {
+  const nav = $('section-nav');
+  SECTIONS.forEach((section, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.sectionKey = section.key;
+    const num = document.createElement('span');
+    num.textContent = String(i + 1);
+    const label = document.createElement('span');
+    label.className = 'section-label';
+    label.textContent = section.title;
+    const mark = document.createElement('span');
+    mark.className = 'section-mark';
+    button.append(num, label, mark);
+    // 区分を押すと、その区分の先頭の手順へ移る。順序は強制しない。
+    button.onclick = () => {
+      const first = STEPS.findIndex((s) => sectionOf(s) === section.key);
+      if (first >= 0) goToStep(first);
+    };
+    nav.append(button);
+    sectionEls.push({ button, mark });
+  });
+  const note = document.createElement('p');
+  note.textContent = '区分や手順名を押せば、飛ばす・戻る・やり直すことができます。';
+  nav.append(note);
   const flow = $('flow');
   STEPS.forEach((step, i) => {
     const li = document.createElement('li');
@@ -1103,9 +1141,31 @@ function autoRegister() {
 }
 function renderFlow() {
   const step = currentStep();
-  $('flow-progress').textContent = `手順 ${stepIndex + 1} / ${STEPS.length}：${step.title}`;
+  const section = sectionOf(step);
+  const sectionTitle = SECTIONS.find((s) => s.key === section).title;
+  $('flow-progress').textContent =
+    `${sectionTitle} ／ 手順 ${stepIndex + 1} / ${STEPS.length}：${step.title}`;
+  SECTIONS.forEach((s, i) => {
+    const el = sectionEls[i];
+    const selected = s.key === section;
+    el.button.classList.toggle('selected', selected);
+    if (selected) el.button.setAttribute('aria-current', 'true');
+    else el.button.removeAttribute('aria-current');
+    const indexes = STEPS.map((step, index) => index).filter(
+      (index) => sectionOf(STEPS[index]) === s.key,
+    );
+    const done = indexes.filter((index) => index < stepIndex).length;
+    el.mark.textContent = selected
+      ? '今ここ'
+      : done === indexes.length
+        ? '済'
+        : done > 0
+          ? `${done}/${indexes.length}`
+          : '';
+  });
   STEPS.forEach((s, i) => {
     const el = stepEls[i];
+    el.li.hidden = sectionOf(s) !== section;
     el.li.classList.toggle('current', i === stepIndex);
     el.li.classList.toggle('done', i < stepIndex);
     el.body.hidden = i !== stepIndex;
