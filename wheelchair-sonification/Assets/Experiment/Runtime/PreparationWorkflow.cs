@@ -367,11 +367,10 @@ namespace WheelchairSonification.Runtime
             }
             if (action == "courseLine" && !Active && courseRecord != null)
             {
-                // Cycle through both shapes and hidden. This only changes
+                // Toggle the line-task shape and hidden. This only changes
                 // what is drawn; it never touches any other item's state.
                 CoursePreviewTask =
-                    CoursePreviewTask == StudyTask.Straight ? StudyTask.FigureEight
-                    : CoursePreviewTask == StudyTask.FigureEight ? StudyTask.None
+                    CoursePreviewTask == StudyTask.Straight ? StudyTask.None
                     : StudyTask.Straight;
                 Notify();
                 return;
@@ -1535,7 +1534,6 @@ namespace WheelchairSonification.Runtime
                 A(
                     "courseLine",
                     CoursePreviewTask == StudyTask.Straight ? "コース線：線課題"
-                    : CoursePreviewTask == StudyTask.FigureEight ? "コース線：8の字"
                     : "コース線：非表示"
                 );
             var next = new[] { A("next", "準備できた・始める") };

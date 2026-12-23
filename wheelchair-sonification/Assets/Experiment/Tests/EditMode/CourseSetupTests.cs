@@ -327,9 +327,13 @@ namespace WheelchairSonification.Tests
             )
             foreach (var task in new[] { StudyTask.Straight, StudyTask.FigureEight })
             {
+                // The figure-eight line is not drawn; only the line
+                // task shows its course line.
                 Assert.That(
                     CourseLineGeometry.VisibleTask(phase, task, true, false),
-                    Is.EqualTo(task)
+                    Is.EqualTo(
+                        task == StudyTask.FigureEight ? StudyTask.None : task
+                    )
                 );
                 // No course measured this session, or re-measuring now.
                 Assert.That(
@@ -362,7 +366,7 @@ namespace WheelchairSonification.Tests
             // On the preparation screens the toggled shape shows for
             // checking even when the PC selection is rest or no task, but
             // never before a course is measured or while re-measuring.
-            foreach (var shape in new[] { StudyTask.Straight, StudyTask.FigureEight })
+            foreach (var shape in new[] { StudyTask.Straight })
             {
                 Assert.That(
                     CourseLineGeometry.VisibleTask(
@@ -468,6 +472,24 @@ namespace WheelchairSonification.Tests
                 PreparationWorkflow.Preview("Home").actions.Select(a => a.id),
                 Does.Not.Contain("courseLine")
             );
+        }
+
+        [Test]
+        public void HeadsetTimingCountsTwoLapsFromStartLineCrossings()
+        {
+            var timing = new TrialTiming();
+            timing.StartCountdown(0, StudyTask.Straight, new Vector2(0, 0));
+            Assert.That(timing.Update(2.9, new Vector2(0, 0), true), Is.Null);
+            Assert.That(timing.Update(3.0, new Vector2(0, 0), true), Is.EqualTo("cue"));
+            // Leaving and returning across the start line counts laps;
+            // the initial position does not.
+            Assert.That(timing.Update(4, new Vector2(1.5f, 0), true), Is.Null);
+            Assert.That(timing.Update(10, new Vector2(-.1f, 0), true), Is.Null);
+            Assert.That(timing.Update(10.1, new Vector2(.1f, 0), true), Is.EqualTo("lap"));
+            Assert.That(timing.Update(12, new Vector2(1.5f, 0), true), Is.Null);
+            Assert.That(timing.Update(20, new Vector2(-.1f, 0), true), Is.Null);
+            Assert.That(timing.Update(20.2, new Vector2(.1f, 0), true), Is.EqualTo("goal"));
+            Assert.That(timing.Seconds, Is.EqualTo(17.1).Within(.01));
         }
     }
 }

@@ -50,6 +50,10 @@ namespace WheelchairSonification.Runtime
         {
             if (!hasCourseRecord || courseSetupInProgress)
                 return StudyTask.None;
+            // The figure-eight line is not drawn; only the line task
+            // shows its course line.
+            if (task == StudyTask.FigureEight || preparationTask == StudyTask.FigureEight)
+                return StudyTask.None;
             if (preparationTask != StudyTask.None)
                 return preparationTask;
             if (preparationHidden)

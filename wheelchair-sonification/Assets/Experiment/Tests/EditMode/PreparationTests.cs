@@ -821,7 +821,7 @@ namespace WheelchairSonification.Tests
             Assert.That(record.FloorY, Is.EqualTo(.1).Within(.01));
             Assert.That(workflow.CourseRecord, Is.Not.Null);
             // The result screen shows the line for checking. Toggling it
-            // cycles both shapes and hidden, without touching the PC task
+            // switches the line-task shape and hidden, without touching the PC task
             // selection or any other preparation item.
             Assert.That(workflow.CoursePreviewTask, Is.EqualTo(StudyTask.Straight));
             Assert.That(
@@ -831,12 +831,6 @@ namespace WheelchairSonification.Tests
             var entriesBefore = workflow.View.entries
                 .Select(e => e.id + ":" + e.enabled)
                 .ToArray();
-            workflow.Execute("courseLine");
-            Assert.That(workflow.CoursePreviewTask, Is.EqualTo(StudyTask.FigureEight));
-            Assert.That(
-                workflow.View.actions.Single(a => a.id == "courseLine").label,
-                Is.EqualTo("コース線：8の字")
-            );
             workflow.Execute("courseLine");
             Assert.That(workflow.CoursePreviewTask, Is.EqualTo(StudyTask.None));
             Assert.That(

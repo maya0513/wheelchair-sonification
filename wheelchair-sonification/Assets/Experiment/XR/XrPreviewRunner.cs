@@ -285,8 +285,8 @@ namespace WheelchairSonification.Editor
                 xr.Gauge.SetVisible(false);
                 xr.CourseLine.Show(courseRecord, StudyTask.Straight);
                 ShotImage("62-course-line", "線課題のコース線・スタート印");
-                xr.CourseLine.Show(courseRecord, StudyTask.FigureEight);
-                ShotImage("63-course-figure8", "8の字のコース線・右端のスタート印");
+                xr.CourseLine.Hide();
+                ShotImage("63-course-figure8", "8の字はコース線を表示しない");
                 xr.CourseLine.Show(courseRecord, StudyTask.Straight);
                 xr.Rig.Camera.transform.localPosition = Vector3.zero;
                 xr.Rig.Camera.transform.rotation = Quaternion.Euler(35, 0, 0);
