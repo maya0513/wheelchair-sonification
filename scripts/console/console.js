@@ -795,7 +795,7 @@ const ST_SAY =
   PACE +
   'スタートの印の位置に戻ってきたら、印を通過してから、その先でゆっくり止まってください。」';
 const PRACTICE_INTRO =
-  '「これから練習をします。8の字を9回、線課題を10周、8の字を9回、線課題を10周の順に行います。8の字は1回で2周です。間には1分の休憩を入れます。' +
+  '「これから練習をします。8の字を10回、線課題を10周、8の字を10回、線課題を10周の順に行います。8の字は1回で2周です。間には1分の休憩を入れます。' +
   PACE +
   '途中で一休みしたくなったら、止まって休んでください。再開するときは声をかけてください。」\n' +
   '「練習中、私は走っている間は声をかけません。声をかけないのは条件をそろえるためです。止まっているときに、残りの回数だけをお伝えします。痛みや気分の悪さがあれば、いつでも止まって伝えてください。」\n' +
@@ -836,13 +836,13 @@ const STEPS = [
     note: '群を伝える前に行います。' },
   { key: 'group', title: '群の登録', kind: 'group', panel: 'panel-group',
     note: '割付表の群を登録します。練習の前に登録してください。' },
-  practice('training-fe-1', '練習：8の字 ブロック1（9回）', 'FigureEight', 1, 9, '回'),
+  practice('training-fe-1', '練習：8の字 ブロック1（10回）', 'FigureEight', 1, 10, '回'),
   { key: 'rest-1', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
     say: '「ここまでです。1分休憩します。」' },
   practice('training-straight-1', '練習：線課題 ブロック1（10周）', 'Straight', 1, 10, '周'),
   { key: 'rest-2', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
     say: '「ここまでです。1分休憩します。」' },
-  practice('training-fe-2', '練習：8の字 ブロック2（9回）', 'FigureEight', 2, 9, '回'),
+  practice('training-fe-2', '練習：8の字 ブロック2（10回）', 'FigureEight', 2, 10, '回'),
   { key: 'rest-3', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
     say: '「ここまでです。1分休憩します。」' },
   practice('training-straight-2', '練習：線課題 ブロック2（10周）', 'Straight', 2, 10, '周'),
