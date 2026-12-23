@@ -791,11 +791,11 @@ const FE_SAY =
   PACE +
   '途中で中央を通る時はゴールではありません。スタートの印に戻ってきて、2周目を終えて印を通過してから、その先でゆっくり止まってください。」';
 const ST_SAY =
-  '「開始音が鳴ったら、ゴーグルに表示される水色の線の中心に車いすの中心を合わせ続けて、コースを1周してください。' +
+  '「開始音が鳴ったら、ゴーグルに表示される水色の線の中心に車いすの中心を合わせ続けて、コースを2周してください。' +
   PACE +
-  'スタートの印の位置に戻ってきたら、印を通過してから、その先でゆっくり止まってください。」';
+  '1周目にスタートの印の位置に戻ってきてもゴールではありません。2周目を終えて印を通過してから、その先でゆっくり止まってください。」';
 const PRACTICE_INTRO =
-  '「これから練習をします。8の字を10回、線課題を10周、8の字を10回、線課題を10周の順に行います。8の字は1回で2周です。間には1分の休憩を入れます。' +
+  '「これから練習をします。8の字を10回、線課題を5回、8の字を10回、線課題を5回の順に行います。どちらも1回で2周です。間には1分の休憩を入れます。' +
   PACE +
   '途中で一休みしたくなったら、止まって休んでください。再開するときは声をかけてください。」\n' +
   '「練習中、私は走っている間は声をかけません。声をかけないのは条件をそろえるためです。止まっているときに、残りの回数だけをお伝えします。痛みや気分の悪さがあれば、いつでも止まって伝えてください。」\n' +
@@ -839,13 +839,13 @@ const STEPS = [
   practice('training-fe-1', '練習：8の字 ブロック1（10回）', 'FigureEight', 1, 10, '回'),
   { key: 'rest-1', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
     say: '「ここまでです。1分休憩します。」' },
-  practice('training-straight-1', '練習：線課題 ブロック1（10周）', 'Straight', 1, 10, '周'),
+  practice('training-straight-1', '練習：線課題 ブロック1（5回）', 'Straight', 1, 5, '回'),
   { key: 'rest-2', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
     say: '「ここまでです。1分休憩します。」' },
   practice('training-fe-2', '練習：8の字 ブロック2（10回）', 'FigureEight', 2, 10, '回'),
   { key: 'rest-3', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
     say: '「ここまでです。1分休憩します。」' },
-  practice('training-straight-2', '練習：線課題 ブロック2（10周）', 'Straight', 2, 10, '周'),
+  practice('training-straight-2', '練習：線課題 ブロック2（5回）', 'Straight', 2, 5, '回'),
   { key: 'rest-4', title: '休憩 2分（直後評価の前）', kind: 'rest', panel: 'panel-timer', minutes: 2,
     say: '「ここまでです。2分休憩します。」' },
   trial('immediate-fe-1', '直後評価：8の字 1回目', 'ImmediateAssessment', 'FigureEight', 1, FE_SAY, '追加FBなし。'),
@@ -980,7 +980,7 @@ function buildLapCounter(step) {
   const plus = document.createElement('button');
   plus.className = 'primary lap-plus';
   plus.textContent =
-    step.task === 'FigureEight' ? '1回終わった（2周）＋1' : '1周終わった ＋1';
+    '1回終わった（2周）＋1';
   plus.onclick = () => {
     const v = laps[step.key];
     if (v.done < step.target) v.done += 1;
