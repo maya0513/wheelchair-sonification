@@ -340,16 +340,17 @@ export async function captureConsole(output = join(root, '.local/console-preview
     if (
       !(await evaluate(`
         !document.querySelector('#phase option[value="RetentionAssessment"]') &&
-        document.getElementById('rest1-timer').textContent === '休憩1分' &&
+        document.getElementById('rest1-timer').textContent === '短い休憩1分' &&
+        document.getElementById('rest3-timer').textContent === '長い休憩3分' &&
         document.getElementById('next-action').textContent.includes('セットを数え') &&
         document.getElementById('phase').value === 'Training' &&
         document.getElementById('stopwatch').textContent === '0.0 s' &&
-        document.querySelector('.step.current .lap-remaining').textContent === 'あと 5 セット' &&
-        document.querySelector('.step.current .lap-detail').textContent.includes('0 / 5 セット')
+        document.querySelector('.step.current .lap-remaining').textContent === 'あと 6 セット' &&
+        document.querySelector('.step.current .lap-detail').textContent.includes('0 / 6 セット')
       `))
     )
       throw new Error('実験手順と時点・目安タイマーが一致しません。');
-    for (const [id, seconds] of [['rest1-timer', 60]]) {
+    for (const [id, seconds] of [['rest1-timer', 60], ['rest3-timer', 180]]) {
       const beforeReminder = JSON.stringify(device.getSnapshot());
       await evaluate(`
         window.previewNow = performance.now.bind(performance);
@@ -381,7 +382,7 @@ export async function captureConsole(output = join(root, '.local/console-preview
     `);
     if (
       !(await evaluate(
-        `document.querySelector('.step.current .lap-remaining').textContent==='あと 3 セット'`,
+        `document.querySelector('.step.current .lap-remaining').textContent==='あと 4 セット'`,
       ))
     )
       throw new Error('セット数を数えて残りを表示できません。');
@@ -409,7 +410,7 @@ export async function captureConsole(output = join(root, '.local/console-preview
     const lapRecord = JSON.parse(readFileSync(operatorFile, 'utf8')).entries.findLast(
       (e: any) => e.type === 'practice_laps',
     );
-    if (lapRecord?.completed !== 2 || lapRecord?.target !== 5 || lapRecord?.task !== 'FigureEight')
+    if (lapRecord?.completed !== 2 || lapRecord?.target !== 6 || lapRecord?.task !== 'FigureEight')
       throw new Error('数えたセット数が保存されていません。');
     if (
       !(await evaluate(

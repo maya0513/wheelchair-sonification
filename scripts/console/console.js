@@ -280,7 +280,8 @@ const startReminder = (name, minutes) => {
   reminderEnd = performance.now() + minutes * 60000;
   reminderName = name;
 };
-click('rest1-timer', () => startReminder('休憩', 1));
+click('rest1-timer', () => startReminder('短い休憩', 1));
+click('rest3-timer', () => startReminder('長い休憩', 3));
 click('timer-cancel', () => {
   reminderEnd = 0;
 });
@@ -784,7 +785,7 @@ function render() {
 // 課題の登録は手順から自動で行う。保存・通信の形式は従来どおり
 // setSelection / start / finishTrial などの既存コマンドだけを使う。
 const PACE =
-  '安全な範囲で、無理のない速さで進んでください。止まっても、ゆっくりでも大丈夫です。線から外れてもそのまま続けてください。';
+  '安全な範囲で、無理のない速さで進んでください。止まっても、ゆっくりでも大丈夫です。線から外れてもそのまま続けてください。頭を大きく振らずに進んでください。';
 const FE_SAY =
   '「開始音が鳴ったら、ゴーグルに表示される8の字の線に沿って2周してください。' +
   PACE +
@@ -794,9 +795,9 @@ const ST_SAY =
   PACE +
   '1周目にスタートの印の位置に戻ってきてもゴールではありません。2周目を終えて印を通過してから、その先でゆっくり止まってください。」';
 const PRACTICE_INTRO =
-  '「これから練習をします。8の字を5セット、線課題を5セット、8の字を5セット、線課題を5セットの順に行います。どちらも2周で1セットです。間には1分の休憩を入れます。' +
+  '「これから練習をします。8の字を6セット、短い休憩1分、線課題を6セット、長い休憩3分、8の字を6セット、短い休憩1分、線課題を6セット、長い休憩3分の順に行います。どちらも2周で1セットです。長い休憩ではゴーグルを外して、遠くを見て、水を飲んでください。' +
   PACE +
-  '途中で一休みしたくなったら、止まって休んでください。再開するときは声をかけてください。」\n' +
+  '途中で一休みしたくなったら、止まって休んでください。再開するときは声をかけてください。吐き気やめまい、痛みがあれば、すぐに止まって伝えてください。」\n' +
   '「練習中、私は走っている間は声をかけません。声をかけないのは条件をそろえるためです。止まっているときに、残りのセット数だけをお伝えします。痛みや気分の悪さがあれば、いつでも止まって伝えてください。」\n' +
   '「練習中、音または棒が車輪の回る速さを表すことがあります。左は左車輪、右は右車輪です。前後どちらへ回しても、速いほど音が高く／縦の棒が上へ伸びます。目標値や正誤の指示ではありません。周囲の確認を優先してください。」';
 const trial = (key, title, phase, task, repetition, say, note = '') => ({
@@ -835,18 +836,22 @@ const STEPS = [
     note: '群を伝える前に行います。' },
   { key: 'group', title: '群の登録', kind: 'group', panel: 'panel-group',
     note: '割付表の群を登録します。練習の前に登録してください。' },
-  practice('training-fe-1', '練習：8の字 前半（5セット）', 'FigureEight', 1, 5, 'セット'),
-  { key: 'rest-1', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
-    say: '「ここまでです。1分休憩します。」' },
-  practice('training-straight-1', '練習：線課題 前半（5セット）', 'Straight', 1, 5, 'セット'),
-  { key: 'rest-2', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
-    say: '「ここまでです。1分休憩します。」' },
-  practice('training-fe-2', '練習：8の字 後半（5セット）', 'FigureEight', 2, 5, 'セット'),
-  { key: 'rest-3', title: '休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
-    say: '「ここまでです。1分休憩します。」' },
-  practice('training-straight-2', '練習：線課題 後半（5セット）', 'Straight', 2, 5, 'セット'),
-  { key: 'rest-4', title: '休憩 1分（直後評価の前）', kind: 'rest', panel: 'panel-timer', minutes: 1,
-    say: '「ここまでです。1分休憩します。」' },
+  practice('training-fe-1', '練習：8の字 前半（6セット）', 'FigureEight', 1, 6, 'セット'),
+  { key: 'rest-1', title: '短い休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
+    note: '記録を終了してから休憩します。安全のための口頭確認のみ行います。吐き気、めまい、痛みの訴えがあれば中止します。',
+    say: '「ここまでです。短い休憩を1分取ります。体調はどうですか。」' },
+  practice('training-straight-1', '練習：線課題 前半（6セット）', 'Straight', 1, 6, 'セット'),
+  { key: 'rest-2', title: '長い休憩 3分', kind: 'rest', panel: 'panel-timer', minutes: 3,
+    note: '記録を終了してから休憩します。HMDを外し、遠くを見て、水を飲みます。安全のための口頭確認のみ行います。吐き気、めまい、痛みの訴えがあれば中止します。',
+    say: '「ここまでです。長い休憩を3分取ります。ゴーグルを外して、遠くを見て、水を飲んでください。体調はどうですか。」' },
+  practice('training-fe-2', '練習：8の字 後半（6セット）', 'FigureEight', 2, 6, 'セット'),
+  { key: 'rest-3', title: '短い休憩 1分', kind: 'rest', panel: 'panel-timer', minutes: 1,
+    note: '記録を終了してから休憩します。安全のための口頭確認のみ行います。吐き気、めまい、痛みの訴えがあれば中止します。',
+    say: '「ここまでです。短い休憩を1分取ります。体調はどうですか。」' },
+  practice('training-straight-2', '練習：線課題 後半（6セット）', 'Straight', 2, 6, 'セット'),
+  { key: 'rest-4', title: '長い休憩 3分（直後評価の前）', kind: 'rest', panel: 'panel-timer', minutes: 3,
+    note: '記録を終了してから休憩します。HMDを外し、遠くを見て、水を飲みます。安全のための口頭確認のみ行います。吐き気、めまい、痛みの訴えがあれば中止します。',
+    say: '「ここまでです。長い休憩を3分取ります。ゴーグルを外して、遠くを見て、水を飲んでください。体調はどうですか。」' },
   trial('immediate-fe-1', '直後評価：8の字 1セット目', 'ImmediateAssessment', 'FigureEight', 1, FE_SAY, '追加FBなし。'),
   trial('immediate-fe-2', '直後評価：8の字 2セット目', 'ImmediateAssessment', 'FigureEight', 2, FE_SAY,
     '位置を戻し、原則30秒休んでから始めます。'),
