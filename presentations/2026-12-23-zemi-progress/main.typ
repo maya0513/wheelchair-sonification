@@ -30,21 +30,21 @@
 #pagebreak()
 
 // ---------- 2. 本筋：偏差と所要時間 ----------
-#slide-title[偏差と所要時間は直後評価で小さくなった]
+#slide-title[偏差と所要時間]
 
 #caption[聴覚フィードバック群の参加者1名（n=1）。青は事前評価、朱色は直後評価。点は各回の値、横線は2回の平均。]
 #align(center)[#image("deviation-time.svg", width: 86%)]
 #pagebreak()
 
 // ---------- 3. 本筋：基準線からのずれ ----------
-#slide-title[基準線からのずれは最大で約20 cmだった]
+#slide-title[基準線からのずれ]
 
 #caption[線課題で、基準線から左右にどれだけずれたか。0 cmが基準線。青は事前評価、朱色は直後評価（n=1）。]
 #align(center)[#image("deviation-course.svg", width: 74%)]
 #pagebreak()
 
-// ---------- 4. 補足：質問紙 ----------
-#slide-title[補足：負担は身体面と時間面で高かった]
+// ---------- 4. 質問紙 ----------
+#slide-title[NASA-TLXの結果]
 
 #caption[NASA-TLXは、NASAが開発した作業負荷の質問紙である。精神的要求、身体的要求、時間的圧迫感、作業達成度、努力、不満の6項目を0〜100で答える。参加者1名の回答。]
 
